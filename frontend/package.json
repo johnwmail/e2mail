@@ -14,11 +14,11 @@
   "dependencies": {
     "@simplewebauthn/browser": "^14.0.0",
     "@tailwindcss/postcss": "^4.3.5",
-    "@tanstack/react-query": "^5.108.5",
+    "@tanstack/react-query": "^5.108.6",
     "@tanstack/react-virtual": "^3.14.32",
     "clsx": "^2.1.1",
     "dompurify": "^3.5.1",
-    "lucide-react": "^1.87.0",
+    "lucide-react": "^1.88.0",
     "openpgp": "^6.3.3",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
