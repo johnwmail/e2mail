@@ -52,7 +52,6 @@ export const LoginForm: React.FC = () => {
   const [allowInsecureTls, setAllowInsecureTls] = useState(false); // 預設不允許自簽憑證，僅由使用者明確勾選開啟
   const [serverDefaults, setServerDefaults] = useState<ServerDefaults | null>(null);
   const [fixedServers, setFixedServers] = useState(false);
-  const [loginAllowedDomains, setLoginAllowedDomains] = useState<string[]>([]);
 
   const [detectedDomain, setDetectedDomain] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -66,11 +65,6 @@ export const LoginForm: React.FC = () => {
       .then((data) => {
         if (!data?.success || !data?.data) return;
         setFixedServers(data.data.fixedServers === true);
-        setLoginAllowedDomains(
-          Array.isArray(data.data.loginAllowedDomains)
-            ? data.data.loginAllowedDomains.filter((domain: unknown): domain is string => typeof domain === 'string')
-            : [],
-        );
         const d = data.data.defaults as ServerDefaults | undefined;
         if (!d) return;
         setServerDefaults(d);
@@ -133,16 +127,12 @@ export const LoginForm: React.FC = () => {
     setDetectedDomain(domain);
   };
 
-  // 自動補完 domain：優先揀同 mail server host 最匹配的 allowed domain，
-  // 否則用第一個；多 domain 時用戶仍可打完整 user@otherdomain 覆寫。
+  // 自動補完 domain：由 mail server host 推導（去掉常見 mail./imap./smtp. 前綴），
+  // 唔再由 server-config 公開完整 allowed-domain 白名單。
   const serverHost = (serverDefaults?.imapHost || imapHost || '').toLowerCase();
-  const preferredAllowedDomain = loginAllowedDomains.find(
-    (domain) => domain === serverHost || serverHost.endsWith(`.${domain}`),
-  );
-  const autofillDomain =
-    loginAllowedDomains.length > 0
-      ? (preferredAllowedDomain ?? loginAllowedDomains[0])
-      : imapHost || '';
+  const autofillDomain = fixedServers
+    ? serverHost.replace(/^(?:mail|imap|smtp)\./i, '')
+    : imapHost || '';
 
   // 當 email 只填 user part，且 domain 已確定 → 顯示補全後嘅完整地址
   const autofillHint = (() => {

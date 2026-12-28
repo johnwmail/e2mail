@@ -74,6 +74,29 @@ func TestLoginRejectsDisallowedEmailDomainBeforeIMAP(t *testing.T) {
 	}
 }
 
+func TestLoginRejectsForeignHostBeforeIMAP(t *testing.T) {
+	h := newTestAuthHandler(t)
+	h.cfg = &config.ServerConfig{}
+
+	req := httptest.NewRequest(http.MethodPost, "/api/auth/login", strings.NewReader(`{
+		"email":"victim@example.com",
+		"password":"pw",
+		"imapHost":"attacker.example",
+		"imapPort":993,
+		"smtpHost":"example.com",
+		"smtpPort":587
+	}`))
+	rec := httptest.NewRecorder()
+	h.Login(rec, req)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400: %s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "host must match") {
+		t.Fatalf("unexpected body: %s", rec.Body.String())
+	}
+}
+
 func TestServerConfigReportsFixedServers(t *testing.T) {
 	h := NewServerConfigHandler(&config.ServerConfig{
 		DefaultIMAPHost:     "imap.example.com",
@@ -88,8 +111,7 @@ func TestServerConfigReportsFixedServers(t *testing.T) {
 	var body struct {
 		Success bool `json:"success"`
 		Data    struct {
-			FixedServers        bool     `json:"fixedServers"`
-			LoginAllowedDomains []string `json:"loginAllowedDomains"`
+			FixedServers bool `json:"fixedServers"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
@@ -98,7 +120,7 @@ func TestServerConfigReportsFixedServers(t *testing.T) {
 	if !body.Success || !body.Data.FixedServers {
 		t.Fatalf("fixedServers missing: %s", rec.Body.String())
 	}
-	if len(body.Data.LoginAllowedDomains) != 1 || body.Data.LoginAllowedDomains[0] != "example.com" {
-		t.Fatalf("loginAllowedDomains = %#v", body.Data.LoginAllowedDomains)
+	if strings.Contains(rec.Body.String(), "loginAllowedDomains") {
+		t.Fatalf("server-config must not expose allowed login domains: %s", rec.Body.String())
 	}
 }

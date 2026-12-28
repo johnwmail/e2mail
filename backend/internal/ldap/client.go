@@ -188,6 +188,9 @@ func escapeDNValue(s string) string {
 		case strings.IndexByte(`,+\-"<>;=\*~()#&|/?`, ch) >= 0:
 			b.WriteByte('\\')
 			b.WriteByte(ch)
+		case ch < 0x20 || ch == 0x7f:
+			// RFC 4514：NUL 及控制字元以 \XX 十六進位 escape
+			fmt.Fprintf(&b, "\\%02X", ch)
 		case (ch == ' ' || ch == '\t') && (i == 0 || i == len(s)-1):
 			fmt.Fprintf(&b, "\\%02X", ch)
 		default:

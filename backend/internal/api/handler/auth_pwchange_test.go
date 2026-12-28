@@ -241,6 +241,29 @@ func TestChangePassword_Success(t *testing.T) {
 	}
 }
 
+func TestChangePassword_RevokesOtherSessions(t *testing.T) {
+	f := &fakeChanger{}
+	h, authCtx := setupChangePassword(t, "OldPass123", f)
+	if _, err := h.store.Create(&session.Session{ID: authCtx.Session.ID, Email: authCtx.Session.Email}, authCtx.DEK); err != nil {
+		t.Fatalf("create current session: %v", err)
+	}
+	other, err := h.store.Create(&session.Session{Email: authCtx.Session.Email}, authCtx.DEK)
+	if err != nil {
+		t.Fatalf("create other session: %v", err)
+	}
+
+	w := call(t, h.ChangePassword, pwCtx(authCtx), pwBody("OldPass123", "NewPass123!", "NewPass123!"))
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, body %s", w.Code, w.Body.String())
+	}
+	if _, err := h.store.Get(authCtx.Session.ID); err != nil {
+		t.Fatalf("current session should remain: %v", err)
+	}
+	if _, err := h.store.Get(other.ID); err != session.ErrSessionNotFound {
+		t.Fatalf("other session should be revoked, got %v", err)
+	}
+}
+
 func TestChangePassword_RateLimited(t *testing.T) {
 	f := &fakeChanger{bindErr: fmt.Errorf("%w: x", ldap.ErrInvalidCredentials)}
 	h, authCtx := setupChangePassword(t, "OldPass123", f)

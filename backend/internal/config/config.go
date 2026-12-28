@@ -285,6 +285,29 @@ func (c *ServerConfig) HasBothMailHosts() bool {
 	return c != nil && c.DefaultIMAPHost != "" && c.DefaultSMTPHost != ""
 }
 
+// IsTrustedIMAPHost 回報 host 是否為管理員設定的預設 IMAP 主機（已正規化比較）。
+func (c *ServerConfig) IsTrustedIMAPHost(host string) bool {
+	return c != nil && sameHost(c.DefaultIMAPHost, host)
+}
+
+// IsTrustedSMTPHost 回報 host 是否為管理員設定的預設 SMTP 主機（已正規化比較）。
+func (c *ServerConfig) IsTrustedSMTPHost(host string) bool {
+	return c != nil && sameHost(c.DefaultSMTPHost, host)
+}
+
+func sameHost(a, b string) bool {
+	na := normalizeHostname(a)
+	return na != "" && na == normalizeHostname(b)
+}
+
+func normalizeHostname(host string) string {
+	host = strings.ToLower(strings.TrimSpace(host))
+	host = strings.TrimSuffix(host, ".")
+	host = strings.TrimPrefix(host, "[")
+	host = strings.TrimSuffix(host, "]")
+	return host
+}
+
 // LoginDomainAllowed 回報 email 的 domain 是否在 MAIL_ALLOWED_DOMAINS 內。
 // 空 allow-list = 不限制；email 冇 @ 或 domain 空白 = 不允許（當 allow-list 非空）。
 func (c *ServerConfig) LoginDomainAllowed(email string) bool {

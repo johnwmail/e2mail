@@ -307,18 +307,24 @@ func (h *MailHandler) GetRawMessage(w http.ResponseWriter, r *http.Request) {
 	}
 	client, release, _, _, err := h.acquireClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "failed to get IMAP connection: "+err.Error())
+		log.Printf("[MAIL] raw fetch acquire failed: %v", err)
+		response.InternalServerError(w, "failed to get IMAP connection")
 		return
 	}
 	defer release()
 
 	raw, err := client.FetchRawMessage(r.Context(), folder, uint32(uid64))
 	if err != nil {
-		response.NotFound(w, "message not found: "+err.Error())
+		log.Printf("[MAIL] raw fetch failed: %v", err)
+		response.NotFound(w, "message not found")
 		return
 	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=\"%d.eml\"", uid64))
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%d.eml\"", uid64))
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("Content-Length", strconv.Itoa(len(raw)))
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(raw)
 }
@@ -576,10 +582,8 @@ func parseOutgoingMessage(r *http.Request, acc *storage.Account) (smtp.OutgoingM
 		if err := r.ParseMultipartForm(8 << 20); err != nil {
 			return outMsg, err
 		}
+		// From 一律用目前帳號 email，唔接受 client 自訂（防發件人 spoofing）。
 		outMsg.From = acc.Email
-		if fromForm := r.FormValue("from"); fromForm != "" {
-			outMsg.From = fromForm
-		}
 		if toForm := r.FormValue("to"); toForm != "" {
 			outMsg.To = strings.Split(toForm, ",")
 		}
@@ -615,9 +619,8 @@ func parseOutgoingMessage(r *http.Request, acc *storage.Account) (smtp.OutgoingM
 	if err := json.NewDecoder(r.Body).Decode(&outMsg); err != nil {
 		return outMsg, err
 	}
-	if outMsg.From == "" {
-		outMsg.From = acc.Email
-	}
+	// From 一律用目前帳號 email，唔接受 client 自訂（防發件人 spoofing）。
+	outMsg.From = acc.Email
 	return outMsg, nil
 }
 

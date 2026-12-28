@@ -11,6 +11,7 @@ import (
 
 	"github.com/johnwmail/e2mail/backend/internal/api/middleware"
 	"github.com/johnwmail/e2mail/backend/internal/auth"
+	"github.com/johnwmail/e2mail/backend/internal/config"
 	"github.com/johnwmail/e2mail/backend/internal/crypto"
 	"github.com/johnwmail/e2mail/backend/internal/imap"
 	"github.com/johnwmail/e2mail/backend/internal/session"
@@ -176,7 +177,7 @@ func TestTwoFAEnableWrongCode(t *testing.T) {
 	ctx := sessionContext("test@example.com")
 	seedMasterCredential(t, h, "test@example.com", testMasterPassword)
 
-	w := call(t, h.TwoFAEnable, ctx, TwoFAEnableRequest{Secret: "SOME-SECRET", Code: "000000", Password: testMasterPassword})
+	w := call(t, h.TwoFAEnable, ctx, TwoFAEnableRequest{Secret: auth.GenerateSecret(), Code: "000000", Password: testMasterPassword})
 	if w.Code != http.StatusUnauthorized {
 		t.Fatalf("status = %d, want 401", w.Code)
 	}
@@ -187,12 +188,13 @@ func TestTwoFAEnableRequiresPassword(t *testing.T) {
 	ctx := sessionContext("test@example.com")
 	seedMasterCredential(t, h, "test@example.com", testMasterPassword)
 
-	w := call(t, h.TwoFAEnable, ctx, TwoFAEnableRequest{Secret: "SOME-SECRET", Code: "000000"})
+	secret := auth.GenerateSecret()
+	w := call(t, h.TwoFAEnable, ctx, TwoFAEnableRequest{Secret: secret, Code: "000000"})
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("missing password status = %d, want 400", w.Code)
 	}
 
-	w = call(t, h.TwoFAEnable, ctx, TwoFAEnableRequest{Secret: "SOME-SECRET", Code: "000000", Password: "wrong-password"})
+	w = call(t, h.TwoFAEnable, ctx, TwoFAEnableRequest{Secret: secret, Code: "000000", Password: "wrong-password"})
 	if w.Code != http.StatusUnauthorized {
 		t.Fatalf("wrong password status = %d, want 401", w.Code)
 	}
@@ -228,16 +230,11 @@ func TestTwoFAFullFlow(t *testing.T) {
 
 	secret := enable2FA(t, h, ctx)
 
-	// 啟用後：enable 回傳 10 個備份碼、status enabled、再 setup 會被拒
+	// 啟用後：再次 enable 會被拒（不可覆寫既有 2FA）
 	code, _ := totp.GenerateCode(secret, time.Now())
 	w = call(t, h.TwoFAEnable, ctx, TwoFAEnableRequest{Secret: secret, Code: code, Password: testMasterPassword})
-	if w.Code != http.StatusOK {
-		t.Fatalf("re-enable status = %d, body %s", w.Code, w.Body.String())
-	}
-	_, data = decodeStandard(t, w)
-	enabled, codes := twoFAEnableData(t, data)
-	if !enabled || len(codes) != auth.BackupCodeCount {
-		t.Fatalf("enabled=%v codes=%d, want true / %d", enabled, len(codes), auth.BackupCodeCount)
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("re-enable status = %d, want 400 body %s", w.Code, w.Body.String())
 	}
 
 	w = call(t, h.TwoFASetup, ctx, nil)
@@ -254,15 +251,19 @@ func TestTwoFAFullFlow(t *testing.T) {
 		t.Fatal("2FA should now be enabled")
 	}
 
-	// 停用：錯誤 code → 401
+	// 停用：缺密碼 → 400；錯誤 code → 401
 	w = call(t, h.TwoFADisable, ctx, TwoFAEnableRequest{Secret: secret, Code: "000000"})
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("disable without password = %d, want 400", w.Code)
+	}
+	w = call(t, h.TwoFADisable, ctx, TwoFAEnableRequest{Secret: secret, Code: "000000", Password: testMasterPassword})
 	if w.Code != http.StatusUnauthorized {
 		t.Fatalf("disable with wrong code = %d, want 401", w.Code)
 	}
 
-	// 正確 code → 停用成功，status 轉為 disabled
+	// 正確 code + 密碼 → 停用成功，status 轉為 disabled
 	code, _ = totp.GenerateCode(secret, time.Now())
-	w = call(t, h.TwoFADisable, ctx, TwoFAEnableRequest{Secret: secret, Code: code})
+	w = call(t, h.TwoFADisable, ctx, TwoFAEnableRequest{Secret: secret, Code: code, Password: testMasterPassword})
 	if w.Code != http.StatusOK {
 		t.Fatalf("disable status = %d, body %s", w.Code, w.Body.String())
 	}
@@ -274,6 +275,64 @@ func TestTwoFAFullFlow(t *testing.T) {
 	}
 	if st.Enabled {
 		t.Fatal("2FA should be disabled after disable")
+	}
+}
+
+func TestTwoFAEnableCannotOverwriteExisting(t *testing.T) {
+	h := newTestAuthHandler(t)
+	ctx := sessionContext("test@example.com")
+	enable2FA(t, h, ctx)
+
+	attackerSecret := auth.GenerateSecret()
+	code, _ := totp.GenerateCode(attackerSecret, time.Now())
+	w := call(t, h.TwoFAEnable, ctx, TwoFAEnableRequest{
+		Secret: attackerSecret, Code: code, Password: testMasterPassword,
+	})
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("overwrite status = %d, want 400 body=%s", w.Code, w.Body.String())
+	}
+
+	stored, err := h.storage.GetTwoFA("test@example.com")
+	if err != nil || stored == nil {
+		t.Fatalf("GetTwoFA: %v / %v", stored, err)
+	}
+	got := decryptTwoFASecret(httptest.NewRequest(http.MethodPost, "/", nil), stored)
+	// 測試 ctx 冇 DEK，secret 存密文／原值；無論如何唔應該變成 attackerSecret
+	if got == attackerSecret {
+		t.Fatal("existing 2FA secret was overwritten by attacker")
+	}
+}
+
+func TestTwoFAEnableRejectsInvalidSecret(t *testing.T) {
+	h := newTestAuthHandler(t)
+	ctx := sessionContext("test@example.com")
+	seedMasterCredential(t, h, "test@example.com", testMasterPassword)
+	w := call(t, h.TwoFAEnable, ctx, TwoFAEnableRequest{
+		Secret: "not-base32!", Code: "123456", Password: testMasterPassword,
+	})
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("invalid secret status = %d, want 400", w.Code)
+	}
+}
+
+func TestTwoFATOTPReplayRejected(t *testing.T) {
+	h := newTestAuthHandler(t)
+	ctx := sessionContext("test@example.com")
+	secret := enable2FA(t, h, ctx)
+
+	code, _ := totp.GenerateCode(secret, time.Now())
+	w := call(t, h.TwoFARegenerateBackupCodes, ctx, TwoFARegenerateRequest{Code: code, Password: testMasterPassword})
+	if w.Code != http.StatusOK {
+		t.Fatalf("regenerate status = %d: %s", w.Code, w.Body.String())
+	}
+	// 同一組 TOTP 重放必須被拒
+	w = call(t, h.TwoFARegenerateBackupCodes, ctx, TwoFARegenerateRequest{Code: code, Password: testMasterPassword})
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("replayed regenerate status = %d, want 401", w.Code)
+	}
+	w = call(t, h.TwoFADisable, ctx, TwoFAEnableRequest{Code: code, Password: testMasterPassword})
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("replayed disable status = %d, want 401", w.Code)
 	}
 }
 
@@ -293,13 +352,13 @@ func TestTwoFADisableRateLimited(t *testing.T) {
 	secret := enable2FA(t, h, ctx)
 
 	for i := 0; i < totpMaxFailures; i++ {
-		w := call(t, h.TwoFADisable, ctx, TwoFAEnableRequest{Secret: secret, Code: "000000"})
+		w := call(t, h.TwoFADisable, ctx, TwoFAEnableRequest{Secret: secret, Code: "000000", Password: testMasterPassword})
 		if w.Code != http.StatusUnauthorized {
 			t.Fatalf("attempt %d status = %d, want 401", i+1, w.Code)
 		}
 	}
 
-	w := call(t, h.TwoFADisable, ctx, TwoFAEnableRequest{Secret: secret, Code: "000000"})
+	w := call(t, h.TwoFADisable, ctx, TwoFAEnableRequest{Secret: secret, Code: "000000", Password: testMasterPassword})
 	if w.Code != http.StatusTooManyRequests {
 		t.Fatalf("status after %d failures = %d, want 429", totpMaxFailures, w.Code)
 	}
@@ -320,7 +379,7 @@ func TestTwoFARegenerateBackupCodes(t *testing.T) {
 	}
 
 	code, _ := totp.GenerateCode(secret, time.Now())
-	w := call(t, h.TwoFARegenerateBackupCodes, ctx, TwoFARegenerateRequest{Code: code})
+	w := call(t, h.TwoFARegenerateBackupCodes, ctx, TwoFARegenerateRequest{Code: code, Password: testMasterPassword})
 	if w.Code != http.StatusOK {
 		t.Fatalf("regenerate status = %d, body %s", w.Code, w.Body.String())
 	}
@@ -348,9 +407,55 @@ func TestTwoFARegenerateWrongCode(t *testing.T) {
 	ctx := sessionContext("test@example.com")
 	enable2FA(t, h, ctx)
 
-	w := call(t, h.TwoFARegenerateBackupCodes, ctx, TwoFARegenerateRequest{Code: "000000"})
+	w := call(t, h.TwoFARegenerateBackupCodes, ctx, TwoFARegenerateRequest{Code: "000000", Password: testMasterPassword})
 	if w.Code != http.StatusUnauthorized {
 		t.Fatalf("status = %d, want 401", w.Code)
+	}
+}
+
+func TestValidateLoginEndpointsRejectsForeignHostAndPort(t *testing.T) {
+	h := &AuthHandler{cfg: &config.ServerConfig{
+		DefaultIMAPHost: "imap.trusted.example",
+		DefaultSMTPHost: "smtp.trusted.example",
+	}}
+
+	cases := []struct {
+		name string
+		host string
+		port int
+		ok   bool
+	}{
+		{"matching imap host", "imap.victim.example", 993, true},
+		{"subdomain host", "mail.victim.example", 143, true},
+		{"exact domain", "victim.example", 993, true},
+		{"foreign host", "evil.example", 993, false},
+		{"suffix trick", "victim.example.evil.com", 993, false},
+		{"nonstandard port", "imap.victim.example", 8080, false},
+		{"trusted default host custom port", "imap.trusted.example", 8443, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := h.validateLoginEndpoints("user@victim.example", tc.host, "smtp.victim.example", tc.port, 587)
+			if tc.ok && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if !tc.ok && err == nil {
+				t.Fatal("expected rejection")
+			}
+		})
+	}
+
+	if err := h.validateLoginEndpoints("user@victim.example", "imap.victim.example", "evil.example", 993, 587); err == nil {
+		t.Fatal("foreign SMTP host should be rejected")
+	}
+	if err := h.validateLoginEndpoints("not-an-email", "imap.victim.example", "smtp.victim.example", 993, 587); err == nil {
+		t.Fatal("invalid email should be rejected")
+	}
+	if err := h.validateLoginEndpoints("user@outlook.com", "outlook.office365.com", "smtp.office365.com", 993, 587); err != nil {
+		t.Fatalf("known provider hosts should be allowed: %v", err)
+	}
+	if err := h.validateLoginEndpoints("user@victim.example", "outlook.office365.com", "smtp.office365.com", 993, 587); err == nil {
+		t.Fatal("known provider host must not be allowed for another domain")
 	}
 }
 
@@ -470,7 +575,7 @@ func TestLoginRateLimited(t *testing.T) {
 		h.pwLimiter.RecordFailure("login:ip:192.0.2.1")
 	}
 	w := call(t, h.Login, nil, LoginRequest{
-		Email: "a@b.com", Password: "x", IMAPHost: "imap.example.com", SMTPHost: "smtp.example.com",
+		Email: "a@b.com", Password: "x", IMAPHost: "imap.b.com", SMTPHost: "smtp.b.com",
 	})
 	if w.Code != http.StatusTooManyRequests {
 		t.Fatalf("status = %d, want 429 body=%s", w.Code, w.Body.String())

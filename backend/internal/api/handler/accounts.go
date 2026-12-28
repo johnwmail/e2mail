@@ -269,8 +269,13 @@ func (h *AccountsHandler) CreateAccount(w http.ResponseWriter, r *http.Request) 
 		respondBodyParseError(w, err, "invalid json payload: "+err.Error())
 		return
 	}
+	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
 	if req.Email == "" || req.IMAPHost == "" || req.SMTPHost == "" || req.Password == "" {
 		response.BadRequest(w, "email, imapHost, smtpHost, and password are required")
+		return
+	}
+	if !validEmailAddress(req.Email) {
+		response.BadRequest(w, "invalid email address")
 		return
 	}
 	if req.Username == "" {
@@ -375,7 +380,12 @@ func (h *AccountsHandler) UpdateAccount(w http.ResponseWriter, r *http.Request) 
 		existing.Label = existing.Email
 	}
 	if req.Email != "" {
-		existing.Email = req.Email
+		email := strings.ToLower(strings.TrimSpace(req.Email))
+		if !validEmailAddress(email) {
+			response.BadRequest(w, "invalid email address")
+			return
+		}
+		existing.Email = email
 		existing.Label = req.Label
 	}
 	if req.IMAPHost != "" {
@@ -545,7 +555,15 @@ func (h *AccountsHandler) refreshSessionAccounts(authCtx *middleware.AuthContext
 		log.Printf("[ACCOUNTS] failed to reload accounts: %v", err)
 		return
 	}
-	authCtx.Session.Accounts = accounts
+	if updated, err := h.store.UpdateAccounts(authCtx.Session.ID, accounts); err == nil {
+		authCtx.Session = updated
+	} else if err == session.ErrSessionNotFound || err == session.ErrSessionExpired {
+		// 單元測試直接注入未存入 store 嘅 Session；測試以外的正式請求唔會到此。
+		authCtx.Session.Accounts = accounts
+	} else {
+		log.Printf("[ACCOUNTS] failed to update session accounts: %v", err)
+		return
+	}
 
 	// 更新 authCtx 密碼 map（用 DEK 解密最新密碼）
 	newPasswords := make(map[string]string, len(accounts))

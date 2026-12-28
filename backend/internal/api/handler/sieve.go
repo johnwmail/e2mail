@@ -137,11 +137,23 @@ func (h *SieveHandler) ListScripts(w http.ResponseWriter, r *http.Request) {
 	response.Success(w, scripts)
 }
 
+func validSieveScriptName(name string) bool {
+	if name == "" {
+		return false
+	}
+	for _, c := range name {
+		if c < 0x20 || c == 0x7f {
+			return false
+		}
+	}
+	return true
+}
+
 // GetScript 取得單一腳本內容
 func (h *SieveHandler) GetScript(w http.ResponseWriter, r *http.Request) {
 	name := chi.URLParam(r, "name")
-	if name == "" {
-		response.BadRequest(w, "script name required")
+	if !validSieveScriptName(name) {
+		response.BadRequest(w, "invalid script name")
 		return
 	}
 	client, _, _, cleanup, err := h.acquireSieveClient(r.Context(), r)
@@ -170,8 +182,8 @@ type PutScriptRequest struct {
 // PutScript 上傳/覆蓋腳本
 func (h *SieveHandler) PutScript(w http.ResponseWriter, r *http.Request) {
 	name := chi.URLParam(r, "name")
-	if name == "" {
-		response.BadRequest(w, "script name required")
+	if !validSieveScriptName(name) {
+		response.BadRequest(w, "invalid script name")
 		return
 	}
 	var req PutScriptRequest
@@ -205,8 +217,8 @@ func (h *SieveHandler) PutScript(w http.ResponseWriter, r *http.Request) {
 // DeleteScript 刪除腳本
 func (h *SieveHandler) DeleteScript(w http.ResponseWriter, r *http.Request) {
 	name := chi.URLParam(r, "name")
-	if name == "" {
-		response.BadRequest(w, "script name required")
+	if !validSieveScriptName(name) {
+		response.BadRequest(w, "invalid script name")
 		return
 	}
 	client, _, _, cleanup, err := h.acquireSieveClient(r.Context(), r)
@@ -228,8 +240,8 @@ func (h *SieveHandler) SetActive(w http.ResponseWriter, r *http.Request) {
 	name := chi.URLParam(r, "name")
 	// 允許空字串表示停用全部（DELETE active），但此端點 name 來自 path，需顯式傳空則用 body
 	// 為兼容，前端可 POST /scripts/{name}/activate，name 即目標
-	if name == "" {
-		response.BadRequest(w, "script name required")
+	if !validSieveScriptName(name) {
+		response.BadRequest(w, "invalid script name")
 		return
 	}
 	client, _, _, cleanup, err := h.acquireSieveClient(r.Context(), r)

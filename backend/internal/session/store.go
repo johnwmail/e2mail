@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"sync"
 	"time"
 
@@ -42,7 +43,11 @@ type Store interface {
 	Get(id string) (*Session, error)
 	GetDecryptedDEK(sess *Session) ([]byte, error)
 	Touch(id string) error
+	UpdateAccounts(id string, accounts []storage.Account) (*Session, error)
 	Delete(id string) error
+	// DeleteOtherSessions 刪除同一使用者嘅其他會話，保留 keepID（當前會話），
+	// 回傳被撤銷嘅會話 ID 以便呼叫者清理連線池／IDLE 監聽。
+	DeleteOtherSessions(email, keepID string) []string
 	Close() error
 }
 
@@ -188,7 +193,7 @@ func (ms *MemoryStore) GetDecryptedDEK(sess *Session) ([]byte, error) {
 	return ms.decrypt(sess.EncryptedDEK)
 }
 
-// Touch 更新會話活躍時間
+// Touch 更新會話活躍時間（copy-on-write，避免同請求讀取共享 pointer race）
 func (ms *MemoryStore) Touch(id string) error {
 	ms.mu.Lock()
 	defer ms.mu.Unlock()
@@ -202,8 +207,30 @@ func (ms *MemoryStore) Touch(id string) error {
 		delete(ms.sessions, id)
 		return ErrSessionExpired
 	}
-	sess.LastActiveAt = now
+	cp := *sess
+	cp.LastActiveAt = now
+	ms.sessions[id] = &cp
 	return nil
+}
+
+// UpdateAccounts 以 copy-on-write 替換會話內嘅 accounts snapshot，避免並發讀寫 race。
+// 回傳更新後嘅新 Session；呼叫者應使用回傳值，唔應再修改舊 pointer。
+func (ms *MemoryStore) UpdateAccounts(id string, accounts []storage.Account) (*Session, error) {
+	ms.mu.Lock()
+	defer ms.mu.Unlock()
+
+	sess, exists := ms.sessions[id]
+	if !exists {
+		return nil, ErrSessionNotFound
+	}
+	if ms.expired(sess, time.Now()) {
+		delete(ms.sessions, id)
+		return nil, ErrSessionExpired
+	}
+	cp := *sess
+	cp.Accounts = append([]storage.Account(nil), accounts...)
+	ms.sessions[id] = &cp
+	return &cp, nil
 }
 
 // Delete 移除指定 Session
@@ -212,6 +239,25 @@ func (ms *MemoryStore) Delete(id string) error {
 	delete(ms.sessions, id)
 	ms.mu.Unlock()
 	return nil
+}
+
+// DeleteOtherSessions 刪除同一 email 嘅其他 session，保留 keepID。
+func (ms *MemoryStore) DeleteOtherSessions(email, keepID string) []string {
+	email = strings.ToLower(strings.TrimSpace(email))
+	ms.mu.Lock()
+	defer ms.mu.Unlock()
+
+	var revoked []string
+	for id, sess := range ms.sessions {
+		if id == keepID {
+			continue
+		}
+		if strings.ToLower(strings.TrimSpace(sess.Email)) == email {
+			delete(ms.sessions, id)
+			revoked = append(revoked, id)
+		}
+	}
+	return revoked
 }
 
 // startCleaner 定期清理過期的 Session
