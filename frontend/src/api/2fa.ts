@@ -28,17 +28,17 @@ export const twoFApi = {
     });
   },
 
-  disable: async (code: string): Promise<void> => {
+  disable: async (code: string, password: string): Promise<void> => {
     return request<void>('/2fa/disable', {
       method: 'POST',
-      body: JSON.stringify({ code }),
+      body: JSON.stringify({ code, password }),
     });
   },
 
-  regenerateBackupCodes: async (code: string): Promise<TwoFARegenerateResponse> => {
+  regenerateBackupCodes: async (code: string, password: string): Promise<TwoFARegenerateResponse> => {
     return request<TwoFARegenerateResponse>('/2fa/regenerate-backup-codes', {
       method: 'POST',
-      body: JSON.stringify({ code }),
+      body: JSON.stringify({ code, password }),
     });
   },
 };

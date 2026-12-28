@@ -80,7 +80,7 @@ MAIL_SMTP_HOST=smtp.example.com
 | Variable | Default | Purpose |
 |---|---|---|
 | `MAIL_SERVER` | — | Common IMAP/SMTP host. Fills both hosts |
-| `MAIL_MODE` | auto | `locked` = login server cannot be changed; `prefill` = pre-filled but editable. Auto = locked when both hosts are set |
+| `MAIL_MODE` | auto | `locked` = login server cannot be changed; `prefill` = pre-filled but editable within host/port safety checks. Auto = locked when both hosts are set |
 | `MAIL_IMAP_HOST` | — | IMAP host (overrides `MAIL_SERVER`) |
 | `MAIL_IMAP_PORT` | `993` | IMAP port |
 | `MAIL_SMTP_HOST` | — | SMTP host (overrides `MAIL_SERVER`) |
@@ -179,6 +179,13 @@ MAIL_ALLOWED_DOMAINS=example.com
   address such as `bob@other.example` to override it.
 - With `MAIL_MODE=prefill`, no domain is auto-derived; set
   `MAIL_ALLOWED_DOMAINS` if you still want a restriction.
+- In `prefill` mode, client-supplied login hosts are still restricted: each
+  host must match the email domain (or a subdomain), be a recognised public
+  provider host for that domain, or equal the configured `MAIL_IMAP_HOST` /
+  `MAIL_SMTP_HOST`; ports must be standard mail ports (IMAP 993/143, SMTP
+  587/465/25). This prevents using an attacker-controlled IMAP server to claim
+  an unregistered email address. For custom domains hosted at a provider, set
+  `MAIL_IMAP_HOST` / `MAIL_SMTP_HOST` or use `locked` mode.
 
 ## Private / LAN mail servers
 

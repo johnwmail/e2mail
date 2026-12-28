@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 
@@ -178,6 +180,17 @@ func TestWebAuthnRenameAndDelete(t *testing.T) {
 	}
 	if got, _ := h.storage.GetWebAuthnCredential("a@b.c", "AQID"); got != nil {
 		t.Fatal("credential still present after delete")
+	}
+}
+
+func TestTrimPasskeyNameRuneSafe(t *testing.T) {
+	long := strings.Repeat("密", 100)
+	got := trimPasskeyName(long)
+	if !utf8.ValidString(got) {
+		t.Fatal("truncated passkey name is not valid UTF-8")
+	}
+	if len([]rune(got)) != maxPasskeyNameLen {
+		t.Fatalf("rune length = %d, want %d", len([]rune(got)), maxPasskeyNameLen)
 	}
 }
 

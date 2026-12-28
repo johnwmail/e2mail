@@ -537,6 +537,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ sessionEmail }) => {
 
   // 停用 / 重新生成備份碼驗證
   const [actionCode, setActionCode] = useState('');
+  const [actionPassword, setActionPassword] = useState('');
   const [disableMode, setDisableMode] = useState(false);
   const [regenerateMode, setRegenerateMode] = useState(false);
   const [showActionCode, setShowActionCode] = useState(false);
@@ -600,13 +601,14 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ sessionEmail }) => {
 
   const handleDisable = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!actionCode.trim()) return;
+    if (!actionCode.trim() || !actionPassword) return;
     setLoading(true);
     setMsg(null);
     try {
-      await twoFApi.disable(actionCode.trim());
+      await twoFApi.disable(actionCode.trim(), actionPassword);
       setStatus(false);
       setActionCode('');
+      setActionPassword('');
       setDisableMode(false);
       setMsg({ type: 'success', text: t('security.disabled') });
     } catch (err: any) {
@@ -618,14 +620,15 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ sessionEmail }) => {
 
   const handleRegenerate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!actionCode.trim()) return;
+    if (!actionCode.trim() || !actionPassword) return;
     setLoading(true);
     setMsg(null);
     try {
-      const res = await twoFApi.regenerateBackupCodes(actionCode.trim());
+      const res = await twoFApi.regenerateBackupCodes(actionCode.trim(), actionPassword);
       setBackupCodes(res.backupCodes);
       setRegenerateMode(false);
       setActionCode('');
+      setActionPassword('');
       setMsg({ type: 'success', text: t('security.codesRegen') });
     } catch (err: any) {
       setMsg({ type: 'error', text: err.message || t('security.codeError') });
@@ -882,6 +885,16 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ sessionEmail }) => {
                   placeholder={t('security.sixDigit')}
                   className="flex-1 px-3 py-2 text-sm text-center tracking-[0.3em] font-mono bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-red-400"
                 />
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={actionPassword}
+                  onChange={(e) => setActionPassword(e.target.value)}
+                  placeholder={t('security.stepUpPassword')}
+                  aria-label={t('security.stepUpPassword')}
+                  className="flex-1 px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-red-400"
+                />
                 <div className="flex gap-2">
                   <button
                     type="submit"
@@ -896,6 +909,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ sessionEmail }) => {
                     onClick={() => {
                       setDisableMode(false);
                       setActionCode('');
+                      setActionPassword('');
                     }}
                     className="px-3 py-2 text-xs text-slate-500 hover:text-slate-700 rounded-lg transition"
                   >
@@ -926,6 +940,16 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ sessionEmail }) => {
                   placeholder={t('security.sixDigit')}
                   className="flex-1 px-3 py-2 text-sm text-center tracking-[0.3em] font-mono bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
                 />
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={actionPassword}
+                  onChange={(e) => setActionPassword(e.target.value)}
+                  placeholder={t('security.stepUpPassword')}
+                  aria-label={t('security.stepUpPassword')}
+                  className="flex-1 px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+                />
                 <div className="flex gap-2">
                   <button
                     type="submit"
@@ -940,6 +964,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ sessionEmail }) => {
                     onClick={() => {
                       setRegenerateMode(false);
                       setActionCode('');
+                      setActionPassword('');
                     }}
                     className="px-3 py-2 text-xs text-slate-500 hover:text-slate-700 rounded-lg transition"
                   >

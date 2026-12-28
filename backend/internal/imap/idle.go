@@ -92,7 +92,7 @@ func (l *IdleListener) Start() {
 			default:
 				err := l.runIdleLoop()
 				if err != nil {
-					log.Printf("[IMAP IDLE] session %s (account %s) error: %v, retrying in 10s...", l.sessionID, l.accountID, err)
+					log.Printf("[IMAP IDLE] account %s error: %v, retrying in 10s...", l.accountID, err)
 					time.Sleep(10 * time.Second)
 				}
 			}

@@ -196,6 +196,18 @@ func TestDialQuotedSTARTTLS(t *testing.T) {
 	}
 }
 
+func TestEscapeAndValidateScriptName(t *testing.T) {
+	if got := escape(`a\b"c`); got != `a\\b\"c` {
+		t.Fatalf("escape = %q", got)
+	}
+	if err := validateScriptName("inbox\r\nDELETESCRIPT \"x\""); err == nil {
+		t.Fatal("CR/LF script name must be rejected")
+	}
+	if err := validateScriptName("valid name"); err != nil {
+		t.Fatalf("valid name rejected: %v", err)
+	}
+}
+
 func TestParseCapLineQuotedVariants(t *testing.T) {
 	c := &Client{caps: map[string]string{}}
 	parseCapLine(c, `"STARTTLS"`)

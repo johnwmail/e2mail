@@ -384,22 +384,30 @@ func (h *AuthHandler) WebAuthnLoginVerify(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	// 回寫更新後嘅 credential（sign count 遞增、flags/backup state）
-	if credJSON, mErr := auth.MarshalCredential(credential); mErr == nil {
-		if uErr := h.storage.UpdateWebAuthnCredential(normalizeEmail(pl.Email), webauthnIDString(credential), credJSON); uErr != nil {
-			log.Printf("[WEBAUTHN] update credential failed for %s: %v", pl.Email, uErr)
-		}
+	// 回寫更新後嘅 credential（sign count 遞增、flags/backup state）。
+	// fail-closed：寫回失敗即拒絕登入，否則 sign counter 重放／cloned authenticator 偵測失效。
+	credJSON, mErr := auth.MarshalCredential(credential)
+	if mErr != nil {
+		log.Printf("[WEBAUTHN] marshal credential failed for %s: %v", pl.Email, mErr)
+		response.InternalServerError(w, "failed to update passkey state")
+		return
+	}
+	if uErr := h.storage.UpdateWebAuthnCredential(normalizeEmail(pl.Email), webauthnIDString(credential), credJSON); uErr != nil {
+		log.Printf("[WEBAUTHN] update credential failed for %s: %v", pl.Email, uErr)
+		response.InternalServerError(w, "failed to update passkey state")
+		return
 	}
 
 	h.resetWebAuthnFailures(r, pl.Email)
 	h.completeLogin(w, r, pl, pendingID)
 }
 
-// trimPasskeyName 清理 passkey 顯示名（trim + 截斷）
+// trimPasskeyName 清理 passkey 顯示名（trim + 以 rune 截斷，避免切開 UTF-8）
 func trimPasskeyName(name string) string {
 	name = strings.TrimSpace(name)
-	if len(name) > maxPasskeyNameLen {
-		name = name[:maxPasskeyNameLen]
+	runes := []rune(name)
+	if len(runes) > maxPasskeyNameLen {
+		name = string(runes[:maxPasskeyNameLen])
 	}
 	return name
 }

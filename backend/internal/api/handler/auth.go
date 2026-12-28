@@ -6,7 +6,9 @@ import (
 	"errors"
 	"io"
 	"log"
+	"net"
 	"net/http"
+	"net/mail"
 	"strings"
 	"time"
 
@@ -329,8 +331,31 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !h.cfg.LoginDomainAllowed(req.Email) {
+	ownerEmail := normalizeEmail(req.Email)
+	if !validEmailAddress(ownerEmail) {
+		response.BadRequest(w, "invalid email address")
+		return
+	}
+
+	if !h.cfg.LoginDomainAllowed(ownerEmail) {
 		response.BadRequest(w, "email domain is not allowed on this server")
+		return
+	}
+
+	imapPort := req.IMAPPort
+	if imapPort <= 0 {
+		imapPort = 993
+	}
+	smtpPort := req.SMTPPort
+	if smtpPort <= 0 {
+		smtpPort = 587
+	}
+
+	// 未固定 mail server 時，唔允許任意 IMAP/SMTP host/port（否則可用自建
+	// IMAP server 搶佔任意未註冊 email，亦可作公開端口探測）。只接受管理員
+	// 設定嘅預設 host，或與 email 同網域（或其子網域）嘅標準 mail port。
+	if err := h.validateLoginEndpoints(ownerEmail, req.IMAPHost, req.SMTPHost, imapPort, smtpPort); err != nil {
+		response.BadRequest(w, err.Error())
 		return
 	}
 
@@ -338,32 +363,19 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	username := req.Username
-	if username == "" {
-		username = req.Email
-	}
-
-	imapPort := req.IMAPPort
-	if imapPort <= 0 {
-		imapPort = 993
-	}
+	// 登入身分一律用 email，唔接受 client 指定其他 IMAP username，
+	// 否則可用自己嘅 mailbox 憑證為受害人 email 建立 credential。
+	username := ownerEmail
 
 	imapUseTLS := true
 	if req.IMAPUseTLS != nil {
 		imapUseTLS = *req.IMAPUseTLS
 	}
 
-	smtpPort := req.SMTPPort
-	if smtpPort <= 0 {
-		smtpPort = 587
-	}
-
 	smtpUseTLS := true
 	if req.SMTPUseTLS != nil {
 		smtpUseTLS = *req.SMTPUseTLS
 	}
-
-	ownerEmail := normalizeEmail(req.Email)
 
 	log.Printf("[AUTH] Login attempt for email: %s, IMAP: %s:%d (TLS: %v, AllowInsecure: %v), SMTP: %s:%d",
 		req.Email, req.IMAPHost, imapPort, imapUseTLS, req.IMAPAllowInsecureTLS, req.SMTPHost, smtpPort)
@@ -380,7 +392,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Printf("[AUTH ERROR] IMAP auth failed for %s: %v", req.Email, err)
 		h.recordLoginFailure(r, req.Email)
-		response.Unauthorized(w, "IMAP authentication failed: "+err.Error())
+		response.Unauthorized(w, "authentication failed")
 		return
 	}
 	_ = testClient.Close()
@@ -390,7 +402,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	passkeyCount, _ := h.storage.CountWebAuthnCredentials(ownerEmail)
 	if twoFA != nil || passkeyCount > 0 {
 		challenge := h.pendingLogin.Create(&auth.PendingLogin{
-			Email:                req.Email,
+			Email:                ownerEmail,
 			Username:             username,
 			Password:             req.Password,
 			IMAPHost:             req.IMAPHost,
@@ -415,7 +427,8 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	cred, dek, err := h.resolveCredential(ownerEmail, req.Password)
 	if err != nil {
 		log.Printf("[AUTH ERROR] credential resolve failed for %s: %v", req.Email, err)
-		response.Unauthorized(w, err.Error())
+		h.recordLoginFailure(r, req.Email)
+		response.Unauthorized(w, "authentication failed")
 		return
 	}
 
@@ -430,8 +443,8 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		// 首登入：用登入表單資料建立首帳號
 		acc := &storage.Account{
 			UserEmail:            ownerEmail,
-			Label:                req.Email,
-			Email:                req.Email,
+			Label:                ownerEmail,
+			Email:                ownerEmail,
 			IMAPHost:             req.IMAPHost,
 			IMAPPort:             imapPort,
 			IMAPUseTLS:           imapUseTLS,
@@ -482,7 +495,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	h.setSessionCookie(w, r, savedSess.ID)
 	h.resetLoginFailures(r, req.Email)
 
-	log.Printf("[AUTH SUCCESS] Login successful for %s (Session ID: %s)", req.Email, savedSess.ID)
+	log.Printf("[AUTH SUCCESS] Login successful for %s", req.Email)
 
 	response.Success(w, LoginResponse{
 		Token:   savedSess.ID,
@@ -518,6 +531,14 @@ func (h *AuthHandler) resolveCredential(ownerEmail, masterPassword string) (*sto
 			WrappedDEK: wrappedDEK,
 		}
 		if err := h.storage.CreateUserCredential(cred); err != nil {
+			// 並發首次登入：INSERT 被另一個請求搶先。重新讀取並用同一個密碼解 wrap。
+			if existing, getErr := h.storage.GetUserCredential(ownerEmail); getErr == nil && existing != nil {
+				dek2, decErr := crypto.Decrypt(crypto.DeriveMasterKey(masterPassword, existing.Salt), existing.WrappedDEK)
+				if decErr != nil {
+					return nil, nil, errors.New("credentials unlock failed — 登入密碼不正確")
+				}
+				return existing, dek2, nil
+			}
 			return nil, nil, err
 		}
 		return cred, dek, nil
@@ -668,7 +689,7 @@ func (h *AuthHandler) completeLogin(w http.ResponseWriter, r *http.Request, pl *
 	cred, dek, err := h.resolveCredential(ownerEmail, pl.Password)
 	if err != nil {
 		log.Printf("[AUTH ERROR] credential resolve failed after 2FA for %s: %v", pl.Email, err)
-		response.Unauthorized(w, err.Error())
+		response.Unauthorized(w, "authentication failed")
 		return
 	}
 	h.maybeMigrateTwoFA(ownerEmail, dek)
@@ -682,8 +703,8 @@ func (h *AuthHandler) completeLogin(w http.ResponseWriter, r *http.Request, pl *
 	if len(accounts) == 0 {
 		acc := &storage.Account{
 			UserEmail:            ownerEmail,
-			Label:                pl.Email,
-			Email:                pl.Email,
+			Label:                ownerEmail,
+			Email:                ownerEmail,
 			IMAPHost:             pl.IMAPHost,
 			IMAPPort:             pl.IMAPPort,
 			IMAPUseTLS:           pl.IMAPUseTLS,
@@ -730,7 +751,7 @@ func (h *AuthHandler) completeLogin(w http.ResponseWriter, r *http.Request, pl *
 	h.resetLoginFailures(r, pl.Email)
 	h.resetTOTPFailures(r, pl.Email)
 
-	log.Printf("[AUTH SUCCESS] Login successful for %s (Session ID: %s, via 2FA)", pl.Email, savedSess.ID)
+	log.Printf("[AUTH SUCCESS] Login successful for %s (via 2FA)", pl.Email)
 	response.Success(w, LoginResponse{
 		Token:   savedSess.ID,
 		Session: savedSess,
@@ -739,6 +760,110 @@ func (h *AuthHandler) completeLogin(w http.ResponseWriter, r *http.Request, pl *
 
 func normalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
+}
+
+// validEmailAddress 只接受單一 bare email（唔接受 "Name <addr>" 或控制字元）。
+func validEmailAddress(email string) bool {
+	if email == "" || len(email) > 254 || strings.ContainsAny(email, "\r\n\x00") {
+		return false
+	}
+	if strings.ContainsAny(email, " \t") {
+		return false
+	}
+	addr, err := mail.ParseAddress(email)
+	if err != nil || addr == nil {
+		return false
+	}
+	if !strings.EqualFold(addr.Address, email) {
+		return false
+	}
+	at := strings.LastIndex(email, "@")
+	return at > 0 && at < len(email)-1
+}
+
+var (
+	allowedIMAPPorts = map[int]bool{993: true, 143: true}
+	allowedSMTPPorts = map[int]bool{587: true, 465: true, 25: true}
+
+	// 已知公眾郵件供應商嘅 email domain → 對應 mail host。
+	// 容許唔同 registrable domain 嘅官方 host（例：@outlook.com → outlook.office365.com），
+	// 同時阻止用自建 IMAP server 冒充其他網域。
+	knownProviderHosts = map[string][]string{
+		"gmail.com":      {"imap.gmail.com", "smtp.gmail.com"},
+		"googlemail.com": {"imap.gmail.com", "smtp.gmail.com"},
+		"outlook.com":    {"outlook.office365.com", "smtp.office365.com"},
+		"hotmail.com":    {"outlook.office365.com", "smtp.office365.com"},
+		"live.com":       {"outlook.office365.com", "smtp.office365.com"},
+		"office365.com":  {"outlook.office365.com", "smtp.office365.com"},
+		"yahoo.com":      {"imap.mail.yahoo.com", "smtp.mail.yahoo.com"},
+		"yahoo.com.hk":   {"imap.mail.yahoo.com", "smtp.mail.yahoo.com"},
+		"icloud.com":     {"imap.mail.me.com", "smtp.mail.me.com"},
+		"me.com":         {"imap.mail.me.com", "smtp.mail.me.com"},
+		"fastmail.com":   {"imap.fastmail.com", "smtp.fastmail.com"},
+		"qq.com":         {"imap.qq.com", "smtp.qq.com"},
+		"163.com":        {"imap.163.com", "smtp.163.com"},
+	}
+)
+
+func isKnownProviderHost(domain, host string) bool {
+	for _, h := range knownProviderHosts[domain] {
+		if h == host {
+			return true
+		}
+	}
+	return false
+}
+
+// validateLoginEndpoints 限制 client 自選 IMAP/SMTP host/port：
+//   - 管理員設定的預設 host 永遠允許（任何 port）；
+//   - 否則 host 必須同 email 網域相同或係其子網域（避免用自建 mail server
+//     冒充其它網域），且 port 必須係標準 mail port（收窄未認證端口探測）。
+func (h *AuthHandler) validateLoginEndpoints(email, imapHost, smtpHost string, imapPort, smtpPort int) error {
+	domain := emailDomain(email)
+	if domain == "" {
+		return errors.New("invalid email address")
+	}
+	check := func(kind, host string, port int, trusted bool, allowed map[int]bool) error {
+		if trusted {
+			return nil
+		}
+		host = normalizeHostForCompare(host)
+		if host != domain && !strings.HasSuffix(host, "."+domain) && !isKnownProviderHost(domain, host) {
+			return errors.New(kind + " host must match the email domain or be configured by the server")
+		}
+		if !allowed[port] {
+			return errors.New(kind + " port is not allowed for user-supplied hosts")
+		}
+		return nil
+	}
+	if err := check("IMAP", imapHost, imapPort, h.cfg.IsTrustedIMAPHost(imapHost), allowedIMAPPorts); err != nil {
+		return err
+	}
+	if err := check("SMTP", smtpHost, smtpPort, h.cfg.IsTrustedSMTPHost(smtpHost), allowedSMTPPorts); err != nil {
+		return err
+	}
+	return nil
+}
+
+func emailDomain(email string) string {
+	at := strings.LastIndex(email, "@")
+	if at <= 0 || at >= len(email)-1 {
+		return ""
+	}
+	d := strings.ToLower(strings.TrimSpace(email[at+1:]))
+	d = strings.TrimPrefix(d, ".")
+	return d
+}
+
+func normalizeHostForCompare(host string) string {
+	host = strings.ToLower(strings.TrimSpace(host))
+	host = strings.TrimSuffix(host, ".")
+	host = strings.TrimPrefix(host, "[")
+	host = strings.TrimSuffix(host, "]")
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = strings.Trim(h, "[]")
+	}
+	return host
 }
 
 // maybeMigrateTwoFA 若 two_fa.secret 仍明文（能 base32 decode 且 Decrypt 失敗），即用 DEK 加密並回寫
@@ -1023,7 +1148,16 @@ func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 5. 記憶體 session 同步 + 背景連線以新密碼重連
-	authCtx.Session.Accounts = accounts
+	if updated, uErr := h.store.UpdateAccounts(authCtx.Session.ID, accounts); uErr == nil {
+		authCtx.Session = updated
+	} else if uErr == session.ErrSessionNotFound || uErr == session.ErrSessionExpired {
+		// 單元測試直接注入未存入 store 嘅 Session。
+		authCtx.Session.Accounts = accounts
+	} else {
+		log.Printf("[PWCHANGE] update session accounts failed for %s: %v", ownerEmail, uErr)
+		response.InternalServerError(w, "failed to update session")
+		return
+	}
 	newPasswords := make(map[string]string, len(accounts))
 	for i := range accounts {
 		if pass, dErr := crypto.Decrypt(authCtx.DEK, accounts[i].EncIMAPPassword); dErr == nil {
@@ -1033,6 +1167,16 @@ func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	authCtx.Passwords = newPasswords
 	if acc != nil {
 		h.restartAccountConnections(authCtx.Session, acc, req.NewPassword)
+	}
+
+	// 6. 撤銷同一使用者嘅其他既有 session（只保留當前 session）。
+	revoked := h.store.DeleteOtherSessions(ownerEmail, authCtx.Session.ID)
+	for _, id := range revoked {
+		h.idleMgr.StopSessionListeners(id)
+		h.poolMgr.DestroySessionPools(id)
+	}
+	if len(revoked) > 0 {
+		log.Printf("[PWCHANGE] revoked %d other session(s) for %s", len(revoked), ownerEmail)
 	}
 
 	h.pwLimiter.Reset(limiterKey)

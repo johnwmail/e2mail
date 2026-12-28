@@ -70,6 +70,15 @@ describe('EmailFrame', () => {
     expect(doc).toContain('hello');
   });
 
+  it('strips embedded iframes from malicious html', () => {
+    renderFrame({
+      htmlBody: '<p>safe</p><iframe src="https://evil.example/frame"></iframe>',
+    });
+    const doc = getFrame().srcdoc;
+    expect(doc).not.toContain('<iframe');
+    expect(doc).toContain('safe');
+  });
+
   it('strips scripts from malicious html', () => {
     renderFrame({
       htmlBody: '<p>safe</p><script>window.x=1</script><img src="x" onerror="alert(1)">',

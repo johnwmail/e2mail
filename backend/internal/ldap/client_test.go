@@ -99,6 +99,12 @@ func TestUserDN_LocalPartAndEscaping(t *testing.T) {
 	if !strings.Contains(dn2, `we\"ird`) {
 		t.Fatalf("full email escape = %q", dn2)
 	}
+
+	c3 := New(config.LDAPConfig{UserDNTemplate: `%s`})
+	dn3, _ := c3.UserDN("a\x00b\nc@x.com")
+	if !strings.Contains(dn3, `\00`) || !strings.Contains(dn3, `\0A`) {
+		t.Fatalf("control characters must be hex-escaped: %q", dn3)
+	}
 }
 
 func TestUserDN_NoReexpansion(t *testing.T) {

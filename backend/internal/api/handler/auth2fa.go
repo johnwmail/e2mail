@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/johnwmail/e2mail/backend/internal/api/middleware"
 	"github.com/johnwmail/e2mail/backend/internal/auth"
@@ -47,7 +48,8 @@ type TwoFAEnableRequest struct {
 
 // TwoFARegenerateRequest 重新生成備份碼請求
 type TwoFARegenerateRequest struct {
-	Code string `json:"code"`
+	Code     string `json:"code"`
+	Password string `json:"password"`
 }
 
 // TwoFARegenerateResponse 重新生成備份碼回應
@@ -153,12 +155,31 @@ func (h *AuthHandler) TwoFAEnable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	email := normalizeEmail(sess.Email)
+	// 已啟用就拒絕覆寫（避免持有 session + 密碼嘅攻擊者替換現有 2FA）。
+	existing, err := h.storage.GetTwoFA(email)
+	if err != nil {
+		response.InternalServerError(w, "failed to load 2FA settings")
+		return
+	}
+	if existing != nil {
+		response.BadRequest(w, "兩步驟驗證已啟用，請先停用後再重新設定")
+		return
+	}
+
+	secret := normalizeSecret(req.Secret)
+	if err := validateSecret(secret); err != nil {
+		response.BadRequest(w, err.Error())
+		return
+	}
+
 	// 啟用 2FA 會改變日後登入方式：要求重新輸入登入密碼。
 	if !h.checkStepUp(w, r, sess.Email, req.Password) {
 		return
 	}
 
-	if !auth.ValidateCode(req.Secret, req.Code) {
+	// 啟用流程只驗證新 secret 一次；不消耗 step，否則用戶緊接登入會被當重放。
+	if _, ok := auth.ValidateCodeStep(secret, req.Code, time.Now()); !ok {
 		response.Unauthorized(w, "驗證碼錯誤，請確認 Authenticator App 顯示的 6 位數碼")
 		return
 	}
@@ -166,9 +187,9 @@ func (h *AuthHandler) TwoFAEnable(w http.ResponseWriter, r *http.Request) {
 	plainCodes, hashedCodes := auth.GenerateBackupCodes()
 
 	// 用 session 內 DEK 加密 TOTP secret（zero-knowledge at rest，唔靠 server key）
-	encSecret := req.Secret
+	encSecret := secret
 	if authCtx := middleware.GetAccountContext(r.Context()); authCtx != nil && len(authCtx.DEK) > 0 {
-		if enc, err := crypto.Encrypt(authCtx.DEK, []byte(req.Secret)); err == nil {
+		if enc, err := crypto.Encrypt(authCtx.DEK, []byte(secret)); err == nil {
 			encSecret = enc
 		}
 	}
@@ -204,7 +225,7 @@ func decryptTwoFASecret(r *http.Request, twoFA *storage.TwoFA) string {
 	return twoFA.Secret
 }
 
-// TwoFADisable 停用 2FA（需驗證 code）
+// TwoFADisable 停用 2FA（需驗證 code + 登入密碼 step-up，且 TOTP 不可重放）
 func (h *AuthHandler) TwoFADisable(w http.ResponseWriter, r *http.Request) {
 	sess, ok := middleware.GetSessionFromContext(r.Context())
 	if !ok || sess == nil {
@@ -215,6 +236,10 @@ func (h *AuthHandler) TwoFADisable(w http.ResponseWriter, r *http.Request) {
 	var req TwoFAEnableRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		respondBodyParseError(w, err, "invalid request body format")
+		return
+	}
+	if req.Password == "" {
+		response.BadRequest(w, "password is required for this action")
 		return
 	}
 
@@ -229,13 +254,31 @@ func (h *AuthHandler) TwoFADisable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// 停用 2FA 會降低保安：要求重新輸入登入密碼。
+	if !h.checkStepUp(w, r, sess.Email, req.Password) {
+		return
+	}
+
 	// 停用 2FA 前需要有效驗證碼；限制失敗次數，避免 6 位碼被慢慢撞破。
 	if h.totpBlocked(w, r, email) {
 		return
 	}
-	if !auth.ValidateCode(decryptTwoFASecret(r, twoFA), req.Code) {
+	secret := decryptTwoFASecret(r, twoFA)
+	step, okCode := auth.ValidateCodeStep(secret, req.Code, time.Now())
+	if !okCode {
 		h.recordTOTPFailure(r, email)
 		response.Unauthorized(w, "驗證碼錯誤，請重試")
+		return
+	}
+	accepted, err := h.storage.ConsumeTOTPStep(email, step)
+	if err != nil {
+		log.Printf("[2FA ERROR] failed to record totp step for %s: %v", sess.Email, err)
+		response.InternalServerError(w, "failed to verify 2FA code")
+		return
+	}
+	if !accepted {
+		h.recordTOTPFailure(r, email)
+		response.Unauthorized(w, "驗證碼已使用或無效，請重試")
 		return
 	}
 	h.resetTOTPFailures(r, email)
@@ -250,7 +293,7 @@ func (h *AuthHandler) TwoFADisable(w http.ResponseWriter, r *http.Request) {
 	response.Success(w, map[string]bool{"enabled": false})
 }
 
-// TwoFARegenerateBackupCodes 重新生成備份碼（需驗證 code，舊碼即時作廢）
+// TwoFARegenerateBackupCodes 重新生成備份碼（需驗證 code + 登入密碼 step-up，舊碼即時作廢）
 func (h *AuthHandler) TwoFARegenerateBackupCodes(w http.ResponseWriter, r *http.Request) {
 	sess, ok := middleware.GetSessionFromContext(r.Context())
 	if !ok || sess == nil {
@@ -261,6 +304,10 @@ func (h *AuthHandler) TwoFARegenerateBackupCodes(w http.ResponseWriter, r *http.
 	var req TwoFARegenerateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		respondBodyParseError(w, err, "invalid request body format")
+		return
+	}
+	if req.Password == "" {
+		response.BadRequest(w, "password is required for this action")
 		return
 	}
 
@@ -275,13 +322,31 @@ func (h *AuthHandler) TwoFARegenerateBackupCodes(w http.ResponseWriter, r *http.
 		return
 	}
 
+	// 重新生成備份碼等同新增登入憑證：要求登入密碼 step-up。
+	if !h.checkStepUp(w, r, sess.Email, req.Password) {
+		return
+	}
+
 	// 重新生成備份碼同樣限流（每次重新生成需要目前 TOTP 碼）。
 	if h.totpBlocked(w, r, email) {
 		return
 	}
-	if !auth.ValidateCode(decryptTwoFASecret(r, twoFA), req.Code) {
+	secret := decryptTwoFASecret(r, twoFA)
+	step, okCode := auth.ValidateCodeStep(secret, req.Code, time.Now())
+	if !okCode {
 		h.recordTOTPFailure(r, email)
 		response.Unauthorized(w, "驗證碼錯誤，請重試")
+		return
+	}
+	accepted, err := h.storage.ConsumeTOTPStep(email, step)
+	if err != nil {
+		log.Printf("[2FA ERROR] failed to record totp step for %s: %v", sess.Email, err)
+		response.InternalServerError(w, "failed to verify 2FA code")
+		return
+	}
+	if !accepted {
+		h.recordTOTPFailure(r, email)
+		response.Unauthorized(w, "驗證碼已使用或無效，請重試")
 		return
 	}
 	h.resetTOTPFailures(r, email)

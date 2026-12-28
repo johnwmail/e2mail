@@ -492,8 +492,8 @@ func (c *Client) ListScripts() ([]ScriptInfo, error) {
 
 // GetScript 取得腳本內容（回應為 {len}\r\n<data>\r\n 後最終行）
 func (c *Client) GetScript(name string) (string, error) {
-	if name == "" {
-		return "", fmt.Errorf("script name required")
+	if err := validateScriptName(name); err != nil {
+		return "", err
 	}
 	if err := c.cfmtf("GETSCRIPT \"%s\"", escape(name)); err != nil {
 		return "", err
@@ -538,8 +538,8 @@ func (c *Client) GetScript(name string) (string, error) {
 
 // PutScript 上傳腳本（非同步字面量 {len+}，Dovecot 支援）
 func (c *Client) PutScript(name, content string) error {
-	if name == "" {
-		return fmt.Errorf("script name required")
+	if err := validateScriptName(name); err != nil {
+		return err
 	}
 	if err := c.cfmtf("PUTSCRIPT \"%s\" {%d+}", escape(name), len(content)); err != nil {
 		return err
@@ -560,8 +560,8 @@ func (c *Client) PutScript(name, content string) error {
 
 // DeleteScript 刪除腳本
 func (c *Client) DeleteScript(name string) error {
-	if name == "" {
-		return fmt.Errorf("script name required")
+	if err := validateScriptName(name); err != nil {
+		return err
 	}
 	if err := c.cfmtf("DELETESCRIPT \"%s\"", escape(name)); err != nil {
 		return err
@@ -574,6 +574,11 @@ func (c *Client) DeleteScript(name string) error {
 
 // SetActive 設定活動腳本（空字串表示停用全部）
 func (c *Client) SetActive(name string) error {
+	if name != "" {
+		if err := validateScriptName(name); err != nil {
+			return err
+		}
+	}
 	if err := c.cfmtf("SETACTIVE \"%s\"", escape(name)); err != nil {
 		return err
 	}
@@ -604,6 +609,9 @@ func (c *Client) CheckScript(content string) error {
 
 // HaveSpace 檢查配額（選用）
 func (c *Client) HaveSpace(name string, size int) error {
+	if err := validateScriptName(name); err != nil {
+		return err
+	}
 	if err := c.cfmtf("HAVESPACE \"%s\" %d", escape(name), size); err != nil {
 		return err
 	}
@@ -629,7 +637,21 @@ func (c *Client) Close() error {
 
 // --- helpers ---
 
+func validateScriptName(name string) error {
+	if name == "" {
+		return fmt.Errorf("script name required")
+	}
+	for _, r := range name {
+		if r < 0x20 || r == 0x7f {
+			return fmt.Errorf("script name contains control characters")
+		}
+	}
+	return nil
+}
+
 func escape(s string) string {
+	// 先 escape 反斜線，再 escape 雙引號；名稱控制字元已由 validateScriptName 拒絕。
+	s = strings.ReplaceAll(s, "\\", "\\\\")
 	return strings.ReplaceAll(s, "\"", "\\\"")
 }
 

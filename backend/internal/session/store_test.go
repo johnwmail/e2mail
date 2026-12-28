@@ -3,6 +3,8 @@ package session
 import (
 	"testing"
 	"time"
+
+	"github.com/johnwmail/e2mail/backend/internal/storage"
 )
 
 func newTestStore(t *testing.T) *MemoryStore {
@@ -153,6 +155,50 @@ func TestDelete(t *testing.T) {
 	}
 	if _, err := ms.Get(sess.ID); err != ErrSessionNotFound {
 		t.Fatalf("Get after Delete err = %v, want ErrSessionNotFound", err)
+	}
+}
+
+func TestDeleteOtherSessions(t *testing.T) {
+	ms := newTestStore(t)
+	a1, _ := ms.Create(&Session{Email: "alice@example.com"}, []byte("pw"))
+	a2, _ := ms.Create(&Session{Email: "ALICE@example.com"}, []byte("pw"))
+	b, _ := ms.Create(&Session{Email: "bob@example.com"}, []byte("pw"))
+
+	revoked := ms.DeleteOtherSessions("alice@example.com", a1.ID)
+	if len(revoked) != 1 || revoked[0] != a2.ID {
+		t.Fatalf("revoked = %v, want [%s]", revoked, a2.ID)
+	}
+	if _, err := ms.Get(a1.ID); err != nil {
+		t.Fatalf("current session should remain: %v", err)
+	}
+	if _, err := ms.Get(a2.ID); err != ErrSessionNotFound {
+		t.Fatalf("other session of same user should be deleted: %v", err)
+	}
+	if _, err := ms.Get(b.ID); err != nil {
+		t.Fatalf("other user's session should remain: %v", err)
+	}
+}
+
+func TestUpdateAccountsIsCopyOnWrite(t *testing.T) {
+	ms := newTestStore(t)
+	sess, _ := ms.Create(&Session{
+		Email:    "a@example.com",
+		Accounts: []storage.Account{{ID: "old"}},
+	}, []byte("pw"))
+
+	updated, err := ms.UpdateAccounts(sess.ID, []storage.Account{{ID: "new"}})
+	if err != nil {
+		t.Fatalf("UpdateAccounts: %v", err)
+	}
+	if len(updated.Accounts) != 1 || updated.Accounts[0].ID != "new" {
+		t.Fatalf("updated accounts = %+v", updated.Accounts)
+	}
+	if len(sess.Accounts) != 1 || sess.Accounts[0].ID != "old" {
+		t.Fatalf("old snapshot must stay immutable, got %+v", sess.Accounts)
+	}
+	got, _ := ms.Get(sess.ID)
+	if len(got.Accounts) != 1 || got.Accounts[0].ID != "new" {
+		t.Fatalf("Get returned stale accounts: %+v", got.Accounts)
 	}
 }
 

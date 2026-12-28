@@ -327,9 +327,9 @@ export const EmailFrame: React.FC<EmailFrameProps> = ({
         const { css: mailCss, rest: bodyHtml } = extractMailStyles(htmlForSanitize);
         const clean = DOMPurify.sanitize(bodyHtml, {
           WHOLE_DOCUMENT: false,
-          ADD_TAGS: ['style', 'iframe'],
+          ADD_TAGS: ['style'],
           ADD_ATTR: ['target', 'data-blocked-src'],
-          FORBID_TAGS: ['script', 'object', 'embed', 'applet'],
+          FORBID_TAGS: ['script', 'object', 'embed', 'applet', 'iframe'],
           FORBID_ATTR: ['onload', 'onerror', 'onclick', 'onmouseover'],
         });
         return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${emailCspMeta(allowRemoteImages)}<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#1e293b;margin:0;padding:16px;word-break:normal;overflow-wrap:break-word;width:100%;box-sizing:border-box}.email-content{max-width:720px;margin:0 auto}table{border-collapse:collapse}td,th{word-break:normal;vertical-align:top}.email-content{max-width:720px;margin:0 auto}img{max-width:100% !important;height:auto}img[data-blocked-src]{background:#f8fafc;border:1px dashed #cbd5e1;color:#94a3b8;font-size:12px;box-sizing:border-box}a{color:#2563eb}</style>${mailCss ? `<style>${mailCss}</style>` : ''}</head><body><div class="email-content">${forceNewTabLinks(clean)}</div></body></html>`;
@@ -499,9 +499,9 @@ export const EmailFrame: React.FC<EmailFrameProps> = ({
     // DOMPurify XSS 安全過濾
     const clean = DOMPurify.sanitize(contentNoStyles, {
       WHOLE_DOCUMENT: false,
-      ADD_TAGS: ['style', 'iframe'],
+      ADD_TAGS: ['style'],
       ADD_ATTR: ['target', 'data-blocked-src'],
-      FORBID_TAGS: ['script', 'object', 'embed', 'applet'],
+      FORBID_TAGS: ['script', 'object', 'embed', 'applet', 'iframe'],
       FORBID_ATTR: ['onload', 'onerror', 'onclick', 'onmouseover'],
     });
 

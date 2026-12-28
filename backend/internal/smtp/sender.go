@@ -185,20 +185,30 @@ func extractBareEmail(raw string) string {
 	return strings.Trim(raw, "<> \t\r\n")
 }
 
+// cleanHeaderValue 移除 header 值內嘅 CR/LF/NUL，防止 header injection。
+func cleanHeaderValue(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '\r' || r == '\n' || r == 0 {
+			return -1
+		}
+		return r
+	}, s)
+}
+
 // BuildMIMEMessage 組裝 RFC 5322 MIME 郵件資料
 func (s *Sender) BuildMIMEMessage(msg OutgoingMessage) ([]byte, error) {
 	var buf bytes.Buffer
 
 	var h gomail.Header
 	h.SetDate(time.Now())
-	h.SetSubject(msg.Subject)
+	h.SetSubject(cleanHeaderValue(msg.Subject))
 
 	// 設定 From
 	fromAddr, err := netmail.ParseAddress(msg.From)
 	if err == nil {
 		h.SetAddressList("From", []*netmail.Address{fromAddr})
 	} else {
-		h.Set("From", msg.From)
+		h.Set("From", cleanHeaderValue(msg.From))
 	}
 
 	// 設定 To, Cc, Bcc
@@ -223,10 +233,10 @@ func (s *Sender) BuildMIMEMessage(msg OutgoingMessage) ([]byte, error) {
 	}
 
 	if msg.InReplyTo != "" {
-		h.Set("In-Reply-To", msg.InReplyTo)
+		h.Set("In-Reply-To", cleanHeaderValue(msg.InReplyTo))
 	}
 	if msg.References != "" {
-		h.Set("References", msg.References)
+		h.Set("References", cleanHeaderValue(msg.References))
 	}
 
 	// 建立 Mail Writer
@@ -294,8 +304,16 @@ func (s *Sender) BuildMIMEMessage(msg OutgoingMessage) ([]byte, error) {
 		if cType == "" {
 			cType = "application/octet-stream"
 		}
+		if mt, params, pErr := mime.ParseMediaType(cType); pErr == nil && mt != "" {
+			cType = mime.FormatMediaType(mt, params)
+		} else {
+			cType = "application/octet-stream"
+		}
+		if cType == "" {
+			cType = "application/octet-stream"
+		}
 		attHeader.Set("Content-Type", cType)
-		attHeader.SetFilename(mime.QEncoding.Encode("utf-8", att.Filename))
+		attHeader.SetFilename(mime.QEncoding.Encode("utf-8", cleanHeaderValue(att.Filename)))
 
 		wAtt, err := mw.CreateAttachment(attHeader)
 		if err != nil {

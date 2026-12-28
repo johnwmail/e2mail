@@ -2,6 +2,7 @@ package handler
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -122,12 +123,15 @@ func (h *AddressContactsHandler) CreateAddressContact(w http.ResponseWriter, r *
 		response.BadRequest(w, "email is required")
 		return
 	}
-	if _, err := mail.ParseAddress(email); err != nil {
-		// 嘗試完整地址解析
-		if _, err2 := mail.ParseAddress(req.Email); err2 != nil {
-			response.BadRequest(w, "invalid email: "+err.Error())
-			return
-		}
+	addr, err := mail.ParseAddress(req.Email)
+	if err != nil {
+		response.BadRequest(w, "invalid email: "+err.Error())
+		return
+	}
+	email = strings.ToLower(strings.TrimSpace(addr.Address))
+	if !validEmailAddress(email) {
+		response.BadRequest(w, "invalid email address")
+		return
 	}
 	// 檢查每 user 上限 2000
 	if cnt, _ := h.store.CountAddressContacts(owner); cnt >= 2000 {
@@ -192,8 +196,13 @@ func (h *AddressContactsHandler) UpdateAddressContact(w http.ResponseWriter, r *
 		return
 	}
 	if req.Email != "" {
-		email := strings.ToLower(strings.TrimSpace(req.Email))
-		if _, err := mail.ParseAddress(email); err != nil {
+		addr, err := mail.ParseAddress(req.Email)
+		if err != nil {
+			response.BadRequest(w, "invalid email")
+			return
+		}
+		email := strings.ToLower(strings.TrimSpace(addr.Address))
+		if !validEmailAddress(email) {
 			response.BadRequest(w, "invalid email")
 			return
 		}
@@ -249,7 +258,9 @@ func (h *AddressContactsHandler) DeleteAddressContact(w http.ResponseWriter, r *
 		return
 	}
 	if existing != nil && existing.AvatarPath != "" {
-		_ = os.Remove(filepath.Join(h.dataDir, existing.AvatarPath))
+		if p, ok := avatarFilePath(h.dataDir, existing.AvatarPath); ok {
+			_ = os.Remove(p)
+		}
 	}
 	response.Success(w, map[string]string{"message": "contact deleted"})
 }
@@ -277,13 +288,16 @@ func (h *AddressContactsHandler) CreateFromEmail(w http.ResponseWriter, r *http.
 	}
 	addr, err := mail.ParseAddress(req.Email)
 	if err != nil {
-		// 嘗試直接 email
-		addr = &mail.Address{Address: email, Name: strings.TrimSpace(req.DisplayName)}
-	} else {
-		email = strings.ToLower(strings.TrimSpace(addr.Address))
-		if addr.Name != "" && strings.TrimSpace(req.DisplayName) == "" {
-			req.DisplayName = addr.Name
-		}
+		response.BadRequest(w, "invalid email")
+		return
+	}
+	email = strings.ToLower(strings.TrimSpace(addr.Address))
+	if !validEmailAddress(email) {
+		response.BadRequest(w, "invalid email")
+		return
+	}
+	if addr.Name != "" && strings.TrimSpace(req.DisplayName) == "" {
+		req.DisplayName = addr.Name
 	}
 	if exist, _ := h.store.GetAddressContactByEmail(owner, email, ctxDEK(r)); exist != nil {
 		response.Success(w, exist)
@@ -349,11 +363,31 @@ func (h *AddressContactsHandler) Resolve(w http.ResponseWriter, r *http.Request)
 
 // Avatar helpers
 
+func avatarDirName(ownerEmail string) string {
+	// 以 owner email SHA-256 作目錄名，避免路徑注入及長度問題
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(ownerEmail)))))
+}
+
 func avatarDir(dataDir, ownerEmail string) string {
-	// 以 owner email hash 避免路徑注入
-	safe := strings.ReplaceAll(strings.ToLower(ownerEmail), "@", "_at_")
-	safe = strings.ReplaceAll(safe, "/", "_")
-	return filepath.Join(dataDir, "avatars", safe)
+	return filepath.Join(dataDir, "avatars", avatarDirName(ownerEmail))
+}
+
+// avatarFilePath 驗證 DB 內嘅相對 AvatarPath 必須位於 dataDir/avatars 之下。
+func avatarFilePath(dataDir, rel string) (string, bool) {
+	if rel == "" {
+		return "", false
+	}
+	clean := filepath.Clean(rel)
+	if filepath.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	full := filepath.Join(dataDir, clean)
+	base := filepath.Join(dataDir, "avatars")
+	relCheck, err := filepath.Rel(base, full)
+	if err != nil || relCheck == ".." || strings.HasPrefix(relCheck, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	return full, true
 }
 
 func (h *AddressContactsHandler) GetAvatar(w http.ResponseWriter, r *http.Request) {
@@ -372,7 +406,11 @@ func (h *AddressContactsHandler) GetAvatar(w http.ResponseWriter, r *http.Reques
 		http.NotFound(w, r)
 		return
 	}
-	fpath := filepath.Join(h.dataDir, c.AvatarPath)
+	fpath, okPath := avatarFilePath(h.dataDir, c.AvatarPath)
+	if !okPath {
+		http.NotFound(w, r)
+		return
+	}
 	f, err := os.Open(fpath)
 	if err != nil {
 		http.NotFound(w, r)
@@ -464,9 +502,11 @@ func (h *AddressContactsHandler) PutAvatar(w http.ResponseWriter, r *http.Reques
 	}
 	// 刪除舊檔
 	if c.AvatarPath != "" {
-		_ = os.Remove(filepath.Join(h.dataDir, c.AvatarPath))
+		if oldPath, ok := avatarFilePath(h.dataDir, c.AvatarPath); ok {
+			_ = os.Remove(oldPath)
+		}
 	}
-	rel := filepath.Join("avatars", strings.ReplaceAll(strings.ToLower(owner), "@", "_at_"), c.ID+ext)
+	rel := filepath.Join("avatars", avatarDirName(owner), c.ID+ext)
 	rel = filepath.ToSlash(rel) // 統一 /
 	// 實際路徑用 dir + id.ext
 	abs := filepath.Join(dir, c.ID+ext)
@@ -499,7 +539,9 @@ func (h *AddressContactsHandler) DeleteAvatar(w http.ResponseWriter, r *http.Req
 		return
 	}
 	if c.AvatarPath != "" {
-		_ = os.Remove(filepath.Join(h.dataDir, c.AvatarPath))
+		if p, ok := avatarFilePath(h.dataDir, c.AvatarPath); ok {
+			_ = os.Remove(p)
+		}
 		c.AvatarPath = ""
 		_ = h.store.UpdateAddressContact(c, ctxDEK(r))
 	}
@@ -661,12 +703,13 @@ func (h *AddressContactsHandler) Import(w http.ResponseWriter, r *http.Request) 
 	invalid := 0
 	var overwriteIDs []string // for overwrite mode
 	for _, it := range items {
-		email := strings.ToLower(strings.TrimSpace(it.Email))
-		if email == "" {
+		addr, err := mail.ParseAddress(strings.TrimSpace(it.Email))
+		if err != nil {
 			invalid++
 			continue
 		}
-		if _, err := mail.ParseAddress(email); err != nil {
+		email := strings.ToLower(strings.TrimSpace(addr.Address))
+		if !validEmailAddress(email) {
 			invalid++
 			continue
 		}
