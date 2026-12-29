@@ -60,67 +60,6 @@ export const ViewerPane: React.FC = () => {
     }
   }, [isError, error, selectedUID, accountId, queryClient, setSelectedUID]);
 
-  // 後端讀取郵件時會自動標記為已讀：直接更新 list cache 中該 mail 嘅 unread flag
-  useEffect(() => {
-    if (selectedUID != null && message) {
-      queryClient.setQueriesData<MessageListResult>(
-        { queryKey: ['messages', accountId, detailFolder] },
-        (old) => {
-          if (!old) return old;
-          if (old.mode === 'threads' && old.threads) {
-            return {
-              ...old,
-              threads: old.threads.map((t) => {
-                const target = t.messages.find((m) => m.uid === selectedUID);
-                if (!target) return t;
-                const wasUnread = target.unread;
-                return {
-                  ...t,
-                  messages: t.messages.map((m) =>
-                    m.uid === selectedUID ? { ...m, unread: false } : m
-                  ),
-                  unreadCount:
-                    wasUnread && t.unreadCount > 0 ? t.unreadCount - 1 : t.unreadCount,
-                };
-              }),
-            };
-          }
-          if (!('messages' in old)) return old;
-          return {
-            ...old,
-            messages: old.messages.map((m) =>
-              m.uid === selectedUID ? { ...m, unread: false } : m
-            ),
-          };
-        }
-      );
-      // 未讀彙總列表：立即將已讀郵件移出，返去未讀清單唔再顯示藍點
-      queryClient.setQueriesData<MessageListResult>(
-        { queryKey: ['unread-aggregate', accountId] },
-        (old) => {
-          if (!old || !('messages' in old) || !old.messages) return old;
-          const before = old.messages.length;
-          const filtered = old.messages.filter((m) => {
-            if (m.uid !== selectedUID) return true;
-            // UID 可能跨 folder 重複，有 folder 就一併比對
-            if ((m as any).folder && detailFolder) return (m as any).folder !== detailFolder;
-            return false;
-          });
-          if (filtered.length === before) return old;
-          return {
-            ...old,
-            messages: filtered,
-            total: Math.max(0, (old.total ?? before) - (before - filtered.length)),
-            totalPages: Math.max(1, Math.ceil(Math.max(0, (old.total ?? before) - (before - filtered.length)) / (old.limit || 50))),
-          };
-        }
-      );
-      // 同步 sidebar folders unreadCount（讀咗一封 → 該 folder unread -1）
-      queryClient.invalidateQueries({ queryKey: ['folders', accountId] });
-      queryClient.invalidateQueries({ queryKey: ['unread-aggregate', accountId] });
-    }
-  }, [message, selectedUID, accountId, currentFolder, detailFolder, queryClient]);
-
   const deleteMutation = useMutation({
     mutationFn: (uid: number) => mailApi.deleteMessages(detailFolder, [uid], false, accountId),
     onSuccess: (_data, uid) => {
