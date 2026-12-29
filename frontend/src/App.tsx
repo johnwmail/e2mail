@@ -8,9 +8,9 @@ import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
 import { MessageList } from './components/layout/MessageList';
 import { ViewerPane } from './components/layout/ViewerPane';
-import { Composer } from './components/mail/Composer';
-import { SettingsPage } from './components/settings/SettingsPage';
-import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
+const Composer = React.lazy(() => import('./components/mail/Composer').then((m) => ({ default: m.Composer })));
+const SettingsPage = React.lazy(() => import('./components/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const OnboardingWizard = React.lazy(() => import('./components/onboarding/OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })));
 import { Toast } from './components/ui/Toast';
 import { connectEvents } from './api/sse';
 import { pgpService } from './api/pgp';
@@ -147,7 +147,9 @@ export const App: React.FC = () => {
             Settings 時隱藏桌面版側欄，保持原有全寬設定版面。 */}
         <Sidebar hideDesktop={view === 'settings'} />
         {view === 'settings' ? (
-          <SettingsPage />
+          <React.Suspense fallback={<div className="flex-1 flex items-center justify-center text-xs text-slate-500">{t('viewer.loading')}</div>}>
+            <SettingsPage />
+          </React.Suspense>
         ) : (
           <>
             <MessageList />
@@ -155,18 +157,24 @@ export const App: React.FC = () => {
           </>
         )}
       </div>
-      {view === 'mail' && activeAccount && <Composer key={composerKey} />}
+      {view === 'mail' && activeAccount && (
+        <React.Suspense fallback={null}>
+          <Composer key={composerKey} />
+        </React.Suspense>
+      )}
 
       {/* 首次登入 onboarding 強制完成 2FA + PGP（依 REQUIRE_2FA / REQUIRE_PGP） */}
       {showOnboarding && (
-        <OnboardingWizard
-          require2FA={onboardingStatus?.require2FA ?? true}
-          requirePGP={onboardingStatus?.requirePGP ?? true}
-          onComplete={() => {
-            setShowOnboarding(false);
-            refreshPgp();
-          }}
-        />
+        <React.Suspense fallback={null}>
+          <OnboardingWizard
+            require2FA={onboardingStatus?.require2FA ?? true}
+            requirePGP={onboardingStatus?.requirePGP ?? true}
+            onComplete={() => {
+              setShowOnboarding(false);
+              refreshPgp();
+            }}
+          />
+        </React.Suspense>
       )}
 
       <Toast />
