@@ -210,14 +210,14 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ embedded = false }) 
           </button>
           <Users className="w-5 h-5 text-blue-600" />
           <h1 className="font-bold text-sm md:text-base flex-1">{t('contacts.title')}</h1>
-          <span className="text-xs text-slate-400">{t('contacts.count', { count: merged.length })}</span>
+          <span className="text-xs text-slate-500">{t('contacts.count', { count: merged.length })}</span>
         </div>
       )}
 
       <div className="p-3 md:p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row gap-2 shrink-0">
         <form onSubmit={handleSearch} className="flex-1 flex gap-2">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+            <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
             <input value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder={t('contacts.searchPlaceholder')} className="w-full pl-9 pr-3 py-2 text-sm bg-slate-100 dark:bg-slate-800 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
           <button type="submit" className="px-3 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold">{t('common.search')}</button>
@@ -253,7 +253,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ embedded = false }) 
 
       <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
         {isLoading ? (
-          <div className="p-8 text-center text-xs text-slate-400">{t('common.loading')}</div>
+          <div className="p-8 text-center text-xs text-slate-500">{t('common.loading')}</div>
         ) : isError ? (
           <div className="p-12 text-center text-slate-500 flex flex-col items-center gap-3">
             <p className="text-xs">{t('contacts.loadFailed', { error: (error as Error)?.message || String(error) })}</p>
@@ -262,7 +262,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ embedded = false }) 
             </button>
           </div>
         ) : merged.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 flex flex-col items-center gap-2">
+          <div className="p-12 text-center text-slate-500 flex flex-col items-center gap-2">
             <UserPlus className="w-10 h-10 text-slate-300" />
             <p className="text-xs">{t('contacts.empty')}</p>
           </div>
@@ -276,7 +276,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ embedded = false }) 
                   {c.hasPgp && <KeyRound className="w-3.5 h-3.5 text-indigo-600 shrink-0" aria-label={t('contacts.hasPgp')} />}
                 </div>
                 <div className="text-xs text-slate-500 truncate">{c.email}</div>
-                {c.note && <div className="text-[11px] text-slate-400 truncate">{c.note}</div>}
+                {c.note && <div className="text-xs text-slate-500 truncate">{c.note}</div>}
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 {!c.pgpOnly && (
@@ -286,7 +286,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ embedded = false }) 
                 </label>
                 )}
                 <button onClick={() => openEdit(c)} className="p-1.5 hover:bg-slate-200 rounded-lg text-slate-500" aria-label={t('contacts.editContact')}><Edit2 className="w-4 h-4" /></button>
-                <button onClick={() => setContactToDelete(c)} className="p-1.5 hover:bg-red-50 text-slate-400 hover:text-red-600 rounded-lg" aria-label={t('contacts.deleteContact')}><Trash2 className="w-4 h-4" /></button>
+                <button onClick={() => setContactToDelete(c)} className="p-1.5 hover:bg-red-50 text-slate-500 hover:text-red-600 rounded-lg" aria-label={t('contacts.deleteContact')}><Trash2 className="w-4 h-4" /></button>
               </div>
             </div>
           ))
@@ -302,7 +302,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ embedded = false }) 
           >
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-sm">{t('contacts.addContact')}</h3>
-              <button type="button" onClick={() => setCreating(false)} className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-400" aria-label={t('common.close')}>
+              <button type="button" onClick={() => setCreating(false)} className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-500" aria-label={t('common.close')}>
                 <X className="w-4 h-4" />
               </button>
             </div>

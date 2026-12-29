@@ -134,7 +134,7 @@ export const RuleBuilder: React.FC<Props> = ({ accountId, scriptName, rules, set
       {error && <div className="px-3 py-2 rounded-lg text-xs bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300">{error}</div>}
 
       {rules.length === 0 && (
-        <div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 dark:border-slate-700 rounded-lg">
+        <div className="p-8 text-center text-xs text-slate-500 border border-dashed border-slate-200 dark:border-slate-700 rounded-lg">
           {t('sieve.emptyRules')}
         </div>
       )}
@@ -153,7 +153,7 @@ export const RuleBuilder: React.FC<Props> = ({ accountId, scriptName, rules, set
               <input type="checkbox" checked={rule.enabled} onChange={(e) => updateRule(rule.id, { enabled: e.target.checked })} className="w-4 h-4" />
               {t('sieve.enabled')}
             </label>
-            <button onClick={() => removeRule(rule.id)} className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg" aria-label={t('sieve.deleteRule')}>
+            <button onClick={() => removeRule(rule.id)} className="p-1.5 text-slate-500 hover:text-red-600 rounded-lg" aria-label={t('sieve.deleteRule')}>
               <Trash2 className="w-4 h-4" />
             </button>
           </div>
@@ -161,7 +161,7 @@ export const RuleBuilder: React.FC<Props> = ({ accountId, scriptName, rules, set
           {/* 條件 */}
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold text-slate-500">{t('sieve.ifMatch')}</span>
+              <span className="text-xs font-semibold text-slate-500">{t('sieve.ifMatch')}</span>
               <select
                 value={rule.conditionJoin}
                 onChange={(e) => updateRule(rule.id, { conditionJoin: e.target.value as 'allof' | 'anyof' })}
@@ -170,7 +170,7 @@ export const RuleBuilder: React.FC<Props> = ({ accountId, scriptName, rules, set
                 <option value="allof">{t('sieve.allConditions')}</option>
                 <option value="anyof">{t('sieve.anyCondition')}</option>
               </select>
-              <button onClick={() => addCondition(rule.id)} className="ml-auto px-2 py-1 text-[11px] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800">
+              <button onClick={() => addCondition(rule.id)} className="ml-auto px-2 py-1 text-xs border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800">
                 {t('sieve.addCondition')}
               </button>
             </div>
@@ -206,7 +206,7 @@ export const RuleBuilder: React.FC<Props> = ({ accountId, scriptName, rules, set
                       <option value="is">{t('sieve.equals')}</option>
                       <option value="matches">{t('sieve.matches')}</option>
                     </select>
-                    <label className="flex items-center gap-1 text-[11px] text-slate-500" title={t('sieve.not')}>
+                    <label className="flex items-center gap-1 text-xs text-slate-500" title={t('sieve.not')}>
                       <input type="checkbox" checked={c.negated} onChange={(e) => updateCondition(rule.id, c.id, { negated: e.target.checked })} className="w-3.5 h-3.5" />
                       {t('sieve.not')}
                     </label>
@@ -219,12 +219,12 @@ export const RuleBuilder: React.FC<Props> = ({ accountId, scriptName, rules, set
                   </>
                 )}
                 {c.test === 'exists' && (
-                  <label className="flex items-center gap-1 text-[11px] text-slate-500">
+                  <label className="flex items-center gap-1 text-xs text-slate-500">
                     <input type="checkbox" checked={c.negated} onChange={(e) => updateCondition(rule.id, c.id, { negated: e.target.checked })} className="w-3.5 h-3.5" />
                     {t('sieve.notExists')}
                   </label>
                 )}
-                <button onClick={() => removeCondition(rule.id, c.id)} className="p-1 text-slate-400 hover:text-red-600" aria-label={t('sieve.deleteCondition')}>
+                <button onClick={() => removeCondition(rule.id, c.id)} className="p-1 text-slate-500 hover:text-red-600" aria-label={t('sieve.deleteCondition')}>
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -234,8 +234,8 @@ export const RuleBuilder: React.FC<Props> = ({ accountId, scriptName, rules, set
           {/* 動作 */}
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold text-slate-500">{t('sieve.then')}</span>
-              <button onClick={() => addAction(rule.id)} className="ml-auto px-2 py-1 text-[11px] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800">
+              <span className="text-xs font-semibold text-slate-500">{t('sieve.then')}</span>
+              <button onClick={() => addAction(rule.id)} className="ml-auto px-2 py-1 text-xs border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800">
                 {t('sieve.addAction')}
               </button>
             </div>
@@ -263,7 +263,7 @@ export const RuleBuilder: React.FC<Props> = ({ accountId, scriptName, rules, set
                         className={`${inCls} flex-1 min-w-[120px]`}
                         placeholder={t('sieve.folderPlaceholder')}
                       />
-                      <label className="flex items-center gap-1 text-[11px] text-slate-500" title={t('sieve.keepCopy')}>
+                      <label className="flex items-center gap-1 text-xs text-slate-500" title={t('sieve.keepCopy')}>
                         <input type="checkbox" checked={!!a.copy} onChange={(e) => updateAction(rule.id, a.id, { copy: e.target.checked })} className="w-3.5 h-3.5" />
                         {t('sieve.copy')}
                       </label>
@@ -284,7 +284,7 @@ export const RuleBuilder: React.FC<Props> = ({ accountId, scriptName, rules, set
                       placeholder="\Seen"
                     />
                   )}
-                  <button onClick={() => removeAction(rule.id, a.id)} className="p-1 text-slate-400 hover:text-red-600" aria-label={t('sieve.deleteAction')}>
+                  <button onClick={() => removeAction(rule.id, a.id)} className="p-1 text-slate-500 hover:text-red-600" aria-label={t('sieve.deleteAction')}>
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -310,7 +310,7 @@ export const RuleBuilder: React.FC<Props> = ({ accountId, scriptName, rules, set
 
       <details className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700">
         <summary className="text-xs font-semibold cursor-pointer select-none">{t('sieve.preview')}</summary>
-        <pre className="mt-2 p-3 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] leading-4 overflow-x-auto whitespace-pre-wrap">{preview}</pre>
+        <pre className="mt-2 p-3 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg text-xs leading-4 overflow-x-auto whitespace-pre-wrap">{preview}</pre>
       </details>
     </div>
   );

@@ -42,7 +42,7 @@ const ContactMiniAvatar: React.FC<{ contact: any }> = ({ contact }) => {
   }
   const initial = (contact.displayName?.[0] || contact.email?.[0] || '?').toUpperCase();
   return (
-    <div className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold shrink-0">
+    <div className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[11px] font-bold shrink-0">
       {initial}
     </div>
   );
@@ -113,7 +113,7 @@ const ThreadRow: React.FC<ThreadRowProps> = ({
               e.stopPropagation();
               onToggle();
             }}
-            className="p-2 -m-1 shrink-0 text-slate-400 hover:text-slate-600"
+            className="p-2 -m-1 shrink-0 text-slate-500 hover:text-slate-600"
             title={expanded ? t('mailList.collapseThread') : t('mailList.expandThread')}
             aria-label={expanded ? t('mailList.collapseThread') : t('mailList.expandThread')}
           >
@@ -127,15 +127,15 @@ const ThreadRow: React.FC<ThreadRowProps> = ({
             <span className={`truncate text-[13px] md:text-sm ${thread.unreadCount > 0 ? 'font-bold text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-300'}`}>
               {senderLabel(thread.senders)}
               {thread.messageCount > 1 && (
-                <span className="ml-1.5 text-[10px] text-slate-400 font-normal">({thread.messageCount})</span>
+                <span className="ml-1.5 text-[11px] text-slate-500 font-normal">({thread.messageCount})</span>
               )}
             </span>
-            <span className="text-[11px] text-slate-400 shrink-0 font-mono">{formatDateShort(newest.date)}</span>
+            <span className="text-xs text-slate-500 shrink-0 font-mono">{formatDateShort(newest.date)}</span>
           </div>
           <div className={`truncate text-xs mt-0.5 ${thread.unreadCount > 0 ? 'font-semibold text-slate-800 dark:text-slate-100' : 'text-slate-600 dark:text-slate-400'}`}>
             {thread.subject || t('mailList.noSubject')}
           </div>
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-400 min-w-0 mt-0.5">
+          <div className="flex items-center gap-1.5 text-xs text-slate-500 min-w-0 mt-0.5">
             {thread.hasAttachment && <Paperclip className="w-3 h-3 shrink-0" />}
             <span className="truncate">{(newest.snippet || '').slice(0, 90)}</span>
           </div>
@@ -163,9 +163,9 @@ const ThreadRow: React.FC<ThreadRowProps> = ({
               <span className={`truncate flex-1 min-w-0 ${m.unread ? 'font-semibold text-slate-800 dark:text-slate-100' : 'text-slate-500 dark:text-slate-400'}`}>
                 {m.from?.[0]?.name || m.from?.[0]?.address?.split('@')[0] || '?'}
               </span>
-              {m.hasAttachment && <Paperclip className="w-3 h-3 text-slate-400 shrink-0" />}
+              {m.hasAttachment && <Paperclip className="w-3 h-3 text-slate-500 shrink-0" />}
               {m.unread && <div className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />}
-              <span className="text-[10px] text-slate-400 font-mono shrink-0">{formatDateShort(m.date)}</span>
+              <span className="text-[11px] text-slate-500 font-mono shrink-0">{formatDateShort(m.date)}</span>
             </div>
           ))}
         </div>
@@ -1000,7 +1000,7 @@ export const MessageList: React.FC = () => {
 
         {/* 分頁與重新整理按鈕 */}
         <div className="flex items-center gap-1 text-xs text-slate-500 shrink-0">
-          <span className="text-[11px] font-mono">
+          <span className="text-xs font-mono">
             {page} / {totalPages}
           </span>
           <button
@@ -1056,7 +1056,7 @@ export const MessageList: React.FC = () => {
         className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80 w-full min-w-0 overscroll-contain"
       >
         {isLoading ? (
-          <div className="p-8 text-center text-xs text-slate-400">{t('mailList.loading')}</div>
+          <div className="p-8 text-center text-xs text-slate-500">{t('mailList.loading')}</div>
         ) : listError ? (
           <div className="p-12 text-center text-slate-500 flex flex-col items-center gap-3">
             <p className="text-xs">{t('mailList.loadFailed', { error: (listErr as Error)?.message || String(listErr) })}</p>
@@ -1070,7 +1070,7 @@ export const MessageList: React.FC = () => {
           </div>
         ) : threadMode ? (
           displayThreads.length === 0 ? (
-            <div className="p-12 text-center text-slate-400 flex flex-col items-center">
+            <div className="p-12 text-center text-slate-500 flex flex-col items-center">
               <MessagesSquare className="w-12 h-12 stroke-1 mb-2 text-slate-300 dark:text-slate-700" />
               <p className="text-xs">{searchInput.trim() ? t('mailList.noMatchingThreads') : t('mailList.noThreads')}</p>
             </div>
@@ -1086,7 +1086,7 @@ export const MessageList: React.FC = () => {
                         deleteMutation.mutate(tUids);
                         clearThreadSwipe();
                       }}
-                      className="w-[80px] bg-red-500 text-white flex flex-col items-center justify-center gap-1 text-[10px] font-semibold h-full"
+                      className="w-[80px] bg-red-500 text-white flex flex-col items-center justify-center gap-1 text-[11px] font-semibold h-full"
                     >
                       <Trash2 className="w-5 h-5" />
                       {t('folders.trash')}
@@ -1097,7 +1097,7 @@ export const MessageList: React.FC = () => {
                           moveMutation.mutate({ uids: tUids, dest: junkFolder });
                           clearThreadSwipe();
                         }}
-                        className="w-[80px] bg-orange-500 text-white flex flex-col items-center justify-center gap-1 text-[10px] font-semibold h-full"
+                        className="w-[80px] bg-orange-500 text-white flex flex-col items-center justify-center gap-1 text-[11px] font-semibold h-full"
                       >
                         <AlertOctagon className="w-5 h-5" />
                         {t('folders.junk')}
@@ -1112,7 +1112,7 @@ export const MessageList: React.FC = () => {
                         flagMutation.mutate({ uids: tUids, flags: ['\\Seen'], op: thread.unreadCount > 0 ? 'add' : 'remove' });
                         clearThreadSwipe();
                       }}
-                      className="w-[80px] bg-blue-500 text-white flex flex-col items-center justify-center gap-1 text-[10px] font-semibold h-full"
+                      className="w-[80px] bg-blue-500 text-white flex flex-col items-center justify-center gap-1 text-[11px] font-semibold h-full"
                     >
                       <MailCheck className="w-5 h-5" />
                       {thread.unreadCount > 0 ? t('mailList.read') : t('mailList.unread')}
@@ -1160,7 +1160,7 @@ export const MessageList: React.FC = () => {
             })
           )
         ) : displayMessages.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 flex flex-col items-center">
+          <div className="p-12 text-center text-slate-500 flex flex-col items-center">
             <Inbox className="w-12 h-12 stroke-1 mb-2 text-slate-300 dark:text-slate-700" />
             <p className="text-xs">
               {searchInput.trim()
@@ -1189,7 +1189,7 @@ export const MessageList: React.FC = () => {
                       setSwipedUID(null);
                       setSwipeOffset(0);
                     }}
-                    className="w-[80px] bg-red-500 text-white flex flex-col items-center justify-center gap-1 text-[10px] font-semibold h-full"
+                    className="w-[80px] bg-red-500 text-white flex flex-col items-center justify-center gap-1 text-[11px] font-semibold h-full"
                   >
                     <Trash2 className="w-5 h-5" />
                     {t('folders.trash')}
@@ -1201,7 +1201,7 @@ export const MessageList: React.FC = () => {
                         setSwipedUID(null);
                         setSwipeOffset(0);
                       }}
-                      className="w-[80px] bg-orange-500 text-white flex flex-col items-center justify-center gap-1 text-[10px] font-semibold h-full"
+                      className="w-[80px] bg-orange-500 text-white flex flex-col items-center justify-center gap-1 text-[11px] font-semibold h-full"
                     >
                       <AlertOctagon className="w-5 h-5" />
                       {t('folders.junk')}
@@ -1217,7 +1217,7 @@ export const MessageList: React.FC = () => {
                       setSwipedUID(null);
                       setSwipeOffset(0);
                     }}
-                    className="w-[80px] bg-blue-500 text-white flex flex-col items-center justify-center gap-1 text-[10px] font-semibold h-full"
+                    className="w-[80px] bg-blue-500 text-white flex flex-col items-center justify-center gap-1 text-[11px] font-semibold h-full"
                   >
                     <MailCheck className="w-5 h-5" />
                     {msg.unread ? t('mailList.read') : t('mailList.unread')}
@@ -1298,7 +1298,7 @@ export const MessageList: React.FC = () => {
                         })()}
                       </span>
                     </div>
-                    <span className="text-[11px] text-slate-400 shrink-0 ml-2 font-mono">
+                    <span className="text-xs text-slate-500 shrink-0 ml-2 font-mono">
                       {formatDateShort(msg.date)}
                     </span>
                   </div>
@@ -1315,15 +1315,15 @@ export const MessageList: React.FC = () => {
 
                   {isUnreadView && msg.folder && (
                     <div className="mb-1 flex items-center gap-1">
-                      <FolderInput className="w-3 h-3 text-slate-400 shrink-0" />
-                      <span className="text-[10px] text-slate-400 truncate">{folderDisplayName(msg.folder)}</span>
+                      <FolderInput className="w-3 h-3 text-slate-500 shrink-0" />
+                      <span className="text-[11px] text-slate-500 truncate">{folderDisplayName(msg.folder)}</span>
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 min-w-0">
+                  <div className="flex items-center justify-between text-xs text-slate-500 min-w-0">
                     <span className="truncate pr-1">{msg.snippet || ''}</span>
                     {msg.hasAttachment && (
-                      <Paperclip className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <Paperclip className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                     )}
                   </div>
                 </div>

@@ -91,7 +91,7 @@ export const SieveEditor: React.FC<Props> = ({ accountId, scriptName, initialCon
       {error && <div className="px-3 py-2 rounded-lg text-xs bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300">{error}</div>}
 
       <div className="flex-1 flex flex-col min-h-[260px]">
-        <label className="text-[11px] font-semibold text-slate-500 mb-1">{t('sieve.scriptLabel', { name: scriptName })}</label>
+        <label className="text-xs font-semibold text-slate-500 mb-1">{t('sieve.scriptLabel', { name: scriptName })}</label>
         <textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
@@ -99,7 +99,7 @@ export const SieveEditor: React.FC<Props> = ({ accountId, scriptName, initialCon
           className="flex-1 w-full font-mono text-xs leading-5 p-3 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg border border-slate-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-blue-500 resize-none min-h-[300px]"
           placeholder={'require ["fileinto"];\n# e.g.\nif header :contains "Subject" "spam" {\n  fileinto "Junk";\n  stop;\n}'}
         />
-        <div className="text-[10px] text-slate-400 mt-1">{t('sieve.pigeonhole')}</div>
+        <div className="text-[11px] text-slate-500 mt-1">{t('sieve.pigeonhole')}</div>
       </div>
     </div>
   );

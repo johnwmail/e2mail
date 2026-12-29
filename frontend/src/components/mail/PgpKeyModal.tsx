@@ -381,7 +381,7 @@ export const PgpKeyModal: React.FC<PgpKeyModalProps> = ({ isOpen = false, onClos
               <Key className="w-5 h-5 text-blue-600 shrink-0" />
               <span className="truncate">{t('pgp.title')}</span>
             </div>
-            <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-600 rounded-lg shrink-0">
+            <button onClick={onClose} className="p-1 text-slate-500 hover:text-slate-600 rounded-lg shrink-0">
               {t('common.close')}
             </button>
           </div>
@@ -449,24 +449,24 @@ export const PgpKeyModal: React.FC<PgpKeyModalProps> = ({ isOpen = false, onClos
                           {t('pgp.configured')}
                         </span>
                       </div>
-                      <span className="text-[10px] px-2 py-0.5 bg-blue-600 text-white font-bold rounded-full">
+                      <span className="text-[11px] px-2 py-0.5 bg-blue-600 text-white font-bold rounded-full">
                         {t('pgp.ready')}
                       </span>
                     </div>
 
                     <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1 pt-1">
                       <div>
-                        <span className="font-semibold text-slate-400">{t('pgp.identity')}</span> {keyPair.userId}
+                        <span className="font-semibold text-slate-500">{t('pgp.identity')}</span> {keyPair.userId}
                       </div>
                       <div>
-                        <span className="font-semibold text-slate-400">{t('pgp.keyId')}</span>{' '}
+                        <span className="font-semibold text-slate-500">{t('pgp.keyId')}</span>{' '}
                         <code className="bg-slate-200/60 dark:bg-slate-800 px-1 py-0.5 rounded font-mono">
                           {keyPair.keyId}
                         </code>
                       </div>
                       <div>
-                        <span className="font-semibold text-slate-400">{t('pgp.fingerprint')}</span>{' '}
-                        <code className="text-[11px] font-mono break-all">{keyPair.fingerprint}</code>
+                        <span className="font-semibold text-slate-500">{t('pgp.fingerprint')}</span>{' '}
+                        <code className="text-xs font-mono break-all">{keyPair.fingerprint}</code>
                       </div>
                     </div>
                   </div>
@@ -477,14 +477,14 @@ export const PgpKeyModal: React.FC<PgpKeyModalProps> = ({ isOpen = false, onClos
                       <Cloud className="w-4 h-4 text-blue-600" />
                       <div>
                         <div className="font-semibold">{t('pgp.cloudTitle')}</div>
-                        <div className="text-[11px] text-slate-400">{t('pgp.cloudHint')}</div>
+                        <div className="text-xs text-slate-500">{t('pgp.cloudHint')}</div>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={handleManualSyncToCloud}
                         disabled={isCloudSyncing}
-                        className="flex items-center gap-1 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition disabled:opacity-50 text-[11px]"
+                        className="flex items-center gap-1 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition disabled:opacity-50 text-xs"
                       >
                         {isCloudSyncing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CloudUpload className="w-3.5 h-3.5" />}
                         {t('pgp.backupNow')}
@@ -535,7 +535,7 @@ export const PgpKeyModal: React.FC<PgpKeyModalProps> = ({ isOpen = false, onClos
                     </label>
                     <div className="flex items-start gap-2 p-2.5 mb-2 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-lg">
                       <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                      <p className="text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed">
+                      <p className="text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
                         {t('pgp.privateKeyWarn')}
                       </p>
                     </div>
@@ -574,7 +574,7 @@ export const PgpKeyModal: React.FC<PgpKeyModalProps> = ({ isOpen = false, onClos
                         <div className="text-xs font-bold text-indigo-950 dark:text-indigo-200">
                           {t('pgp.otherDevice')}
                         </div>
-                        <div className="text-[11px] text-indigo-800/80 dark:text-indigo-300">
+                        <div className="text-xs text-indigo-800/80 dark:text-indigo-300">
                           {t('pgp.otherDeviceHint')}
                         </div>
                       </div>
@@ -694,7 +694,7 @@ export const PgpKeyModal: React.FC<PgpKeyModalProps> = ({ isOpen = false, onClos
                             placeholder={t('pgp.passphrasePlaceholder')}
                             className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none"
                           />
-                          <p className="mt-1 text-[10px] text-slate-400 leading-relaxed">
+                          <p className="mt-1 text-[11px] text-slate-500 leading-relaxed">
                             {t('pgp.passphraseHelp')}
                           </p>
                         </div>
@@ -832,7 +832,7 @@ export const PgpKeyModal: React.FC<PgpKeyModalProps> = ({ isOpen = false, onClos
               <div>
                 <h4 className="text-xs font-semibold text-slate-500 mb-2">{t('pgp.storedKeys')}</h4>
                 {contacts.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic">{t('pgp.noneStored')}</p>
+                  <p className="text-xs text-slate-500 italic">{t('pgp.noneStored')}</p>
                 ) : (
                   <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
                     {contacts.map((c) => (
@@ -844,16 +844,16 @@ export const PgpKeyModal: React.FC<PgpKeyModalProps> = ({ isOpen = false, onClos
                           <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                             <span className="break-all">{c.email}</span>
-                            {c.name && <span className="text-slate-400 font-normal">({c.name})</span>}
+                            {c.name && <span className="text-slate-500 font-normal">({c.name})</span>}
                           </div>
-                          <div className="text-[10px] font-mono text-slate-400 mt-0.5 break-all">
+                          <div className="text-[11px] font-mono text-slate-500 mt-0.5 break-all">
                             {c.fingerprint}
                           </div>
                         </div>
                         <button
                           onClick={() => setContactToRemove(c.email)}
                           disabled={removingEmail !== null}
-                          className="p-2 shrink-0 text-slate-400 hover:text-red-600 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="p-2 shrink-0 text-slate-500 hover:text-red-600 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
                           title={removingEmail === c.email ? t('common.deleting') : t('pgp.removeThisKey')}
                           aria-label={removingEmail === c.email ? t('common.deleting') : t('pgp.removeThisKey')}
                         >

@@ -332,7 +332,7 @@ export const EmailFrame: React.FC<EmailFrameProps> = ({
           FORBID_TAGS: ['script', 'object', 'embed', 'applet', 'iframe'],
           FORBID_ATTR: ['onload', 'onerror', 'onclick', 'onmouseover'],
         });
-        return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${emailCspMeta(allowRemoteImages)}<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#1e293b;margin:0;padding:16px;word-break:normal;overflow-wrap:break-word;width:100%;box-sizing:border-box}.email-content{max-width:720px;margin:0 auto}table{border-collapse:collapse}td,th{word-break:normal;vertical-align:top}.email-content{max-width:720px;margin:0 auto}img{max-width:100% !important;height:auto}img[data-blocked-src]{background:#f8fafc;border:1px dashed #cbd5e1;color:#94a3b8;font-size:12px;box-sizing:border-box}a{color:#2563eb}</style>${mailCss ? `<style>${mailCss}</style>` : ''}</head><body><div class="email-content">${forceNewTabLinks(clean)}</div></body></html>`;
+        return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${emailCspMeta(allowRemoteImages)}<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#1e293b;background:#ffffff;margin:0;padding:16px;word-break:normal;overflow-wrap:break-word;width:100%;box-sizing:border-box}.email-content{max-width:720px;margin:0 auto}table{border-collapse:collapse}td,th{word-break:normal;vertical-align:top}.email-content{max-width:720px;margin:0 auto}img{max-width:100% !important;height:auto}img[data-blocked-src]{background:#f8fafc;border:1px dashed #cbd5e1;color:#94a3b8;font-size:12px;box-sizing:border-box}a{color:#2563eb}</style>${mailCss ? `<style>${mailCss}</style>` : ''}</head><body><div class="email-content">${forceNewTabLinks(clean)}</div></body></html>`;
       }
       let escaped = decryptedContent
         .replace(/&/g, '&amp;')
@@ -519,6 +519,7 @@ export const EmailFrame: React.FC<EmailFrameProps> = ({
               font-size: 14px;
               line-height: 1.6;
               color: #1e293b;
+              background: #ffffff;
               margin: 0;
               padding: 16px;
               word-break: normal;
@@ -600,7 +601,7 @@ export const EmailFrame: React.FC<EmailFrameProps> = ({
             <span className="font-semibold">{t('emailFrame.decrypted')}</span>
           </div>
           {isSignatureVerified !== null && (
-            <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+            <span className={`px-2 py-0.5 rounded text-xs font-bold ${
               isSignatureVerified
                 ? 'bg-emerald-600 text-white'
                 : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
@@ -656,7 +657,7 @@ export const EmailFrame: React.FC<EmailFrameProps> = ({
             height: `${frameH}px`,
             transform: fitScale < 1 ? `scale(${fitScale})` : undefined,
             transformOrigin: '0 0',
-            background: 'transparent',
+            background: '#ffffff',
           }}
           title="Email Body View"
         />

@@ -118,7 +118,7 @@ const AppearanceSettings: React.FC = () => {
                     <Icon className={`w-4 h-4 ${selected ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500'}`} />
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-100">{t(option.labelKey)}</span>
                   </div>
-                  <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">{t(option.hintKey)}</p>
+                  <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{t(option.hintKey)}</p>
                 </button>
               );
             })}
@@ -201,7 +201,7 @@ export const SettingsPage: React.FC = () => {
           <Settings className="w-5 h-5 text-blue-600 shrink-0" />
           <div className="min-w-0">
             <h1 className="text-sm md:text-base font-bold">{t('settings.title')}</h1>
-            <p className="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 truncate">{session?.email}</p>
+            <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 truncate">{session?.email}</p>
           </div>
         </div>
       </header>
@@ -245,10 +245,10 @@ export const SettingsPage: React.FC = () => {
                       : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${selected ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
+                  <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${selected ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500'}`} />
                   <span>
                     <span className="block text-xs font-bold">{t(item.labelKey)}</span>
-                    <span className="block mt-0.5 text-[10px] font-normal text-slate-500 dark:text-slate-400">{t(item.hintKey)}</span>
+                    <span className="block mt-0.5 text-[11px] font-normal text-slate-500 dark:text-slate-400">{t(item.hintKey)}</span>
                   </span>
                 </button>
               );

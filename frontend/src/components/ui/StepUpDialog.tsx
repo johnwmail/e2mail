@@ -62,7 +62,7 @@ export const StepUpDialog: React.FC<StepUpDialogProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="p-1 text-slate-400 hover:text-slate-600 rounded-lg transition"
+            className="p-1 text-slate-500 hover:text-slate-600 rounded-lg transition"
             aria-label={t('common.close')}
           >
             <X className="w-4 h-4" />
@@ -79,7 +79,7 @@ export const StepUpDialog: React.FC<StepUpDialogProps> = ({
               {t('security.stepUpPassword')}
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 id="step-up-password"
                 type="password"
@@ -91,7 +91,7 @@ export const StepUpDialog: React.FC<StepUpDialogProps> = ({
                 className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
-            <p className="mt-1.5 text-[11px] text-slate-400 leading-relaxed">{t('security.stepUpHint')}</p>
+            <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">{t('security.stepUpHint')}</p>
           </div>
           {error && (
             <div className="p-2.5 rounded-lg text-xs bg-red-50 text-red-800 border border-red-200 dark:bg-red-950/40 dark:text-red-200 dark:border-red-900/60">

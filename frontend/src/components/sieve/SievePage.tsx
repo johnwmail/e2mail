@@ -174,14 +174,14 @@ export const SievePage: React.FC<SievePageProps> = ({ embedded = false, onOpenAc
               ))}
             </select>
           )}
-          <button onClick={handleRefresh} className="p-2 text-slate-400 hover:text-slate-600 rounded-lg" title={t('common.refresh')} aria-label={t('common.refresh')}>
+          <button onClick={handleRefresh} className="p-2 text-slate-500 hover:text-slate-600 rounded-lg" title={t('common.refresh')} aria-label={t('common.refresh')}>
             <RefreshCw className={`w-4 h-4 ${isFetching ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
 
       {!accountId ? (
-        <div className="flex-1 flex items-center justify-center p-8 text-xs text-slate-400">{t('sieve.pickAccount')}</div>
+        <div className="flex-1 flex items-center justify-center p-8 text-xs text-slate-500">{t('sieve.pickAccount')}</div>
       ) : scriptsError ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 gap-3 text-center">
           <AlertTriangle className="w-10 h-10 text-amber-500" />
@@ -202,7 +202,7 @@ export const SievePage: React.FC<SievePageProps> = ({ embedded = false, onOpenAc
           <div className="w-full lg:w-72 shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col overflow-hidden max-h-[40vh] lg:max-h-none">
             <div className="p-3 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2">
               <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{t('sieve.scripts')}</span>
-              <span className="text-[11px] text-slate-400">({scripts?.length ?? 0})</span>
+              <span className="text-xs text-slate-500">({scripts?.length ?? 0})</span>
               <button
                 onClick={() => setShowNewInput((v) => !v)}
                 className="ml-auto px-2 py-1 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center gap-1"
@@ -225,11 +225,11 @@ export const SievePage: React.FC<SievePageProps> = ({ embedded = false, onOpenAc
             )}
             <div className="flex-1 overflow-y-auto">
               {isLoading ? (
-                <div className="p-8 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+                <div className="p-8 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
                   <Loader2 className="w-4 h-4 animate-spin" /> {t('common.loading')}
                 </div>
               ) : (scripts?.length ?? 0) === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-400">{t('sieve.empty')}</div>
+                <div className="p-8 text-center text-xs text-slate-500">{t('sieve.empty')}</div>
               ) : (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">
                   {scripts?.map((s) => (
@@ -238,7 +238,7 @@ export const SievePage: React.FC<SievePageProps> = ({ embedded = false, onOpenAc
                       onClick={() => setSelectedScript(s.name)}
                       className={`flex items-center gap-2 px-3 py-2.5 cursor-pointer transition ${selectedScript === s.name ? 'bg-blue-50 dark:bg-blue-950/40' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'}`}
                     >
-                      <FileCode className={`w-4 h-4 shrink-0 ${s.active ? 'text-blue-600' : 'text-slate-400'}`} />
+                      <FileCode className={`w-4 h-4 shrink-0 ${s.active ? 'text-blue-600' : 'text-slate-500'}`} />
                       <span className={`flex-1 truncate text-xs ${selectedScript === s.name ? 'font-semibold text-blue-700 dark:text-blue-300' : 'text-slate-700 dark:text-slate-300'}`}>
                         {s.name}
                       </span>
@@ -247,7 +247,7 @@ export const SievePage: React.FC<SievePageProps> = ({ embedded = false, onOpenAc
                         {!s.active && (
                           <button
                             onClick={(e) => { e.stopPropagation(); handleActivate(s.name); }}
-                            className="p-1 text-slate-400 hover:text-emerald-600 rounded"
+                            className="p-1 text-slate-500 hover:text-emerald-600 rounded"
                             title={t('sieve.setActive')}
                             aria-label={t('sieve.setActive')}
                           >
@@ -256,7 +256,7 @@ export const SievePage: React.FC<SievePageProps> = ({ embedded = false, onOpenAc
                         )}
                         <button
                           onClick={(e) => { e.stopPropagation(); setDeleteTarget(s.name); }}
-                          className="p-1 text-slate-400 hover:text-red-600 rounded"
+                          className="p-1 text-slate-500 hover:text-red-600 rounded"
                           title={t('common.delete')}
                           aria-label={t('common.delete')}
                         >
@@ -273,9 +273,9 @@ export const SievePage: React.FC<SievePageProps> = ({ embedded = false, onOpenAc
           {/* 右側：編輯區 */}
           <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-50 dark:bg-slate-950">
             {!selectedScript ? (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400">{t('sieve.pickOrCreate')}</div>
+              <div className="h-full flex items-center justify-center text-xs text-slate-500">{t('sieve.pickOrCreate')}</div>
             ) : !scriptContent ? (
-              <div className="flex items-center justify-center p-12 text-xs text-slate-400 gap-2">
+              <div className="flex items-center justify-center p-12 text-xs text-slate-500 gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" /> {t('sieve.loadingScript')}
               </div>
             ) : (

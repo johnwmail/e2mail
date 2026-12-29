@@ -104,7 +104,7 @@ export const Header: React.FC = () => {
         {isMobileSearchOpen ? (
           <div className="absolute inset-0 bg-white dark:bg-slate-900 px-3 flex items-center gap-2 z-40 safe-top">
             <form onSubmit={handleSearchSubmit} className="flex-1 relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
               <input
                 type="text"
                 autoFocus
@@ -117,7 +117,7 @@ export const Header: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleClearSearch}
-                  className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
+                  className="absolute right-2.5 top-2.5 text-slate-500 hover:text-slate-600"
                   aria-label={t('mailList.clearSearch')}
                 >
                   <X className="w-3.5 h-3.5" />
@@ -170,7 +170,7 @@ export const Header: React.FC = () => {
                   <span className="font-bold text-sm md:text-base text-slate-900 dark:text-white leading-tight">
                     e2Mail
                   </span>
-                  <span className="lg:hidden text-[11px] text-slate-400 font-medium leading-none mt-0.5">
+                  <span className="lg:hidden text-xs text-slate-500 font-medium leading-none mt-0.5">
                     {unreadView ? t('header.unread') : getFolderDisplayName(currentFolder)}
                   </span>
                 </div>
@@ -180,7 +180,7 @@ export const Header: React.FC = () => {
             {/* 中間搜尋欄 (Desktop 顯示) */}
             <div className="hidden md:flex flex-1 max-w-xl px-4 relative">
               <form onSubmit={handleSearchSubmit} className="relative w-full">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
                 <input
                   type="text"
                   value={searchInput}
@@ -194,7 +194,7 @@ export const Header: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleClearSearch}
-                    className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
+                    className="absolute right-2.5 top-2.5 text-slate-500 hover:text-slate-600"
                     aria-label={t('mailList.clearSearch')}
                   >
                     <X className="w-3.5 h-3.5" />
@@ -204,7 +204,7 @@ export const Header: React.FC = () => {
 
               {showSearchHint && (
                 <div className="absolute left-0 right-0 top-full mt-2 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg p-2.5 text-left">
-                  <p className="text-[11px] text-slate-400 mb-1.5 px-1">{t('header.searchOperators')}</p>
+                  <p className="text-xs text-slate-500 mb-1.5 px-1">{t('header.searchOperators')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {searchOperators.map((op) => (
                       <button
@@ -212,7 +212,7 @@ export const Header: React.FC = () => {
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => appendSearchOperator(op)}
-                        className="px-2 py-1 text-[11px] font-mono rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 transition"
+                        className="px-2 py-1 text-xs font-mono rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 transition"
                       >
                         {op}
                       </button>
