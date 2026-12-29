@@ -22,6 +22,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { refreshPgp } from '../../stores/usePgpStore';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { useI18n } from '../../i18n';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 interface PgpKeyModalProps {
   isOpen?: boolean;
@@ -32,6 +33,7 @@ interface PgpKeyModalProps {
 export const PgpKeyModal: React.FC<PgpKeyModalProps> = ({ isOpen = false, onClose, embedded = false }) => {
   const { t } = useI18n();
   const { session } = useAuthStore();
+  const dialogRef = useDialogA11y<HTMLDivElement>(isOpen && !embedded, () => onClose?.());
   const [activeTab, setActiveTab] = useState<'mykey' | 'contacts'>('mykey');
   const [keyPair, setKeyPair] = useState<PgpKeyPair | null>(null);
   const [contacts, setContacts] = useState<PgpContactKey[]>([]);
@@ -370,16 +372,23 @@ export const PgpKeyModal: React.FC<PgpKeyModalProps> = ({ isOpen = false, onClos
 
   return (
     <div className={embedded ? 'h-full min-h-0 flex flex-col' : 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm'}>
-      <div className={embedded
-        ? 'w-full h-full min-h-0 bg-white dark:bg-slate-900 flex flex-col overflow-hidden'
-        : 'w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[90vh] max-h-[90dvh] overflow-hidden animate-in fade-in zoom-in-95 duration-150'
-      }>
+      <div
+        ref={dialogRef}
+        role={embedded ? undefined : 'dialog'}
+        aria-modal={embedded ? undefined : 'true'}
+        aria-labelledby={embedded ? undefined : 'pgp-key-modal-title'}
+        tabIndex={embedded ? undefined : -1}
+        className={embedded
+          ? 'w-full h-full min-h-0 bg-white dark:bg-slate-900 flex flex-col overflow-hidden'
+          : 'w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[90vh] max-h-[90dvh] overflow-hidden animate-in fade-in zoom-in-95 duration-150'
+        }
+      >
         {/* Modal 頂部標題 */}
         {!embedded && (
           <div className="flex items-center justify-between shrink-0 px-4 md:px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
             <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-sm md:text-base min-w-0">
               <Key className="w-5 h-5 text-blue-600 shrink-0" />
-              <span className="truncate">{t('pgp.title')}</span>
+              <span id="pgp-key-modal-title" className="truncate">{t('pgp.title')}</span>
             </div>
             <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-600 rounded-lg shrink-0">
               {t('common.close')}
