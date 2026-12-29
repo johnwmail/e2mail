@@ -56,7 +56,7 @@ interface ThreadRowProps {
   selectedUIDs: number[];
   onToggleSelect: (uids: number[], checked: boolean) => void;
   activeUID: number | null;
-  onOpen: (uid: number) => void;
+  onOpen: (msg: MessageSummary) => void;
 }
 
 const formatDateShort = (dateStr: string) => {
@@ -98,7 +98,7 @@ const ThreadRow: React.FC<ThreadRowProps> = ({
               ? 'bg-blue-100/40 dark:bg-blue-900/30 border-l-4 border-blue-400'
               : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
         }`}
-        onClick={() => onOpen(newest.uid)}
+        onClick={() => onOpen(newest)}
       >
         <input
           type="checkbox"
@@ -154,7 +154,7 @@ const ThreadRow: React.FC<ThreadRowProps> = ({
               key={m.uid}
               onClick={(e) => {
                 e.stopPropagation();
-                onOpen(m.uid);
+                onOpen(m);
               }}
               className={`flex items-center gap-2.5 pl-14 pr-3 py-1.5 text-xs cursor-pointer min-w-0 ${
                 activeUID === m.uid ? 'bg-blue-100/50 dark:bg-blue-950/50 font-semibold' : 'hover:bg-slate-100/70 dark:hover:bg-slate-800/70'
@@ -539,6 +539,12 @@ export const MessageList: React.FC = () => {
     },
   });
 
+  // 用戶明確打開未讀郵件時才標記已讀；自動選中預覽唔會觸發。
+  const markAsRead = (msg: MessageSummary) => {
+    if (!msg.unread) return;
+    flagMutation.mutate({ uids: [msg.uid], flags: ['\\Seen'], op: 'add' });
+  };
+
   // 由清單移除（刪除/搬走）某些 uid 後，若而家揀中嘅被封移除，自動揀下一封，唔留空白 viewer
   const reselectAfterRemoval = (removed: number[]) => {
     const deletedSet = new Set(removed);
@@ -761,6 +767,7 @@ export const MessageList: React.FC = () => {
       setSelectedFolder(null);
     }
     setSelectedUID(msg.uid);
+    markAsRead(msg);
   };
 
   // Mobile 長按 → 進入多選模式
@@ -823,7 +830,8 @@ export const MessageList: React.FC = () => {
   }, [threads, applyLocalPreview, inputTrim]);
 
   // 桌面分割視圖：每個清單上下文（帳號/資料夾/未讀/分頁/模式/搜尋）首次載入時自動選第一項，
-  // 右側 viewer 唔會空白；mobile（<lg）唔自動選，避免一入資料夾清單就被 viewer 覆蓋。
+  // 右側 viewer 唔會空白；呢個只係預覽，唔會標記已讀（要用戶明確 click 先 markAsRead）。
+  // mobile（<lg）唔自動選，避免一入資料夾清單就被 viewer 覆蓋。
   const autoSelectedCtxRef = useRef<string | null>(null);
   useEffect(() => {
     if (!accountId || isLoading || isFetching || !data) return;
@@ -1136,12 +1144,14 @@ export const MessageList: React.FC = () => {
                       selectedUIDs={selectedUIDs}
                       onToggleSelect={toggleThreadSelect}
                       activeUID={selectedUID}
-                      onOpen={(uid) => {
+                      onOpen={(msg) => {
                         if (swipedThreadId !== null) {
                           clearThreadSwipe();
                           return;
                         }
-                        setSelectedUID(uid);
+                        setSelectedFolder(null);
+                        setSelectedUID(msg.uid);
+                        markAsRead(msg);
                       }}
                     />
                   </div>
