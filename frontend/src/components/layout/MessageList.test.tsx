@@ -171,6 +171,23 @@ describe('MessageList unread handling', () => {
     );
   });
 
+  it('marks unread when activated via keyboard Enter', async () => {
+    renderList();
+    await waitFor(() => expect(useMailStore.getState().selectedUID).toBe(101));
+    const row = (await screen.findByText('First unread')).closest('[data-uid]') as HTMLElement;
+    row.focus();
+    fireEvent.keyDown(row, { key: 'Enter' });
+    await waitFor(() =>
+      expect(mailMocks.setFlags).toHaveBeenCalledWith(
+        'INBOX',
+        [101],
+        ['\\Seen'],
+        'add',
+        'acc-1'
+      )
+    );
+  });
+
   it('thread mode: auto-select preview does not mark unread, clicking thread does', async () => {
     const olderRead = {
       ...listResult.messages[1],

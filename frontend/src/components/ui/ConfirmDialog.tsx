@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { t, useI18n } from '../../i18n';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -26,19 +27,27 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onCancel,
 }) => {
   useI18n();
+  const dialogRef = useDialogA11y<HTMLDivElement>(isOpen, onCancel);
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-150">
       <div className="fixed inset-0" onClick={onCancel} />
-      <div className="relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden animate-in zoom-in-95 duration-150">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-dialog-title"
+        tabIndex={-1}
+        className="relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden animate-in zoom-in-95 duration-150"
+      >
         {/* 頂部 */}
         <div className="flex items-center justify-between px-5 pt-4">
           <div className="flex items-center gap-2.5">
             <span className={`w-8 h-8 rounded-full flex items-center justify-center ${danger ? 'bg-red-100 dark:bg-red-950/50 text-red-600' : 'bg-blue-100 dark:bg-blue-950/50 text-blue-600'}`}>
               <AlertTriangle className="w-4 h-4" />
             </span>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">{title}</h3>
+            <h3 id="confirm-dialog-title" className="text-sm font-bold text-slate-900 dark:text-white">{title}</h3>
           </div>
           <button onClick={onCancel} className="p-1 text-slate-400 hover:text-slate-600 rounded-lg transition" aria-label={t('common.close')}>
             <X className="w-4 h-4" />

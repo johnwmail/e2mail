@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, Lock, X } from 'lucide-react';
 import { t, useI18n } from '../../i18n';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 interface StepUpDialogProps {
   isOpen: boolean;
@@ -34,6 +35,7 @@ export const StepUpDialog: React.FC<StepUpDialogProps> = ({
   onCancel,
 }) => {
   useI18n();
+  const dialogRef = useDialogA11y<HTMLFormElement>(isOpen, onCancel);
   if (!isOpen) return null;
 
   const submit = (e: React.FormEvent) => {
@@ -45,7 +47,12 @@ export const StepUpDialog: React.FC<StepUpDialogProps> = ({
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-150">
       <div className="fixed inset-0" onClick={onCancel} />
       <form
+        ref={dialogRef}
         onSubmit={submit}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="step-up-dialog-title"
+        tabIndex={-1}
         className="relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden animate-in zoom-in-95 duration-150"
       >
         <div className="flex items-center justify-between px-5 pt-4">
@@ -57,7 +64,7 @@ export const StepUpDialog: React.FC<StepUpDialogProps> = ({
             >
               <AlertTriangle className="w-4 h-4" />
             </span>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">{title}</h3>
+            <h3 id="step-up-dialog-title" className="text-sm font-bold text-slate-900 dark:text-white truncate">{title}</h3>
           </div>
           <button
             type="button"

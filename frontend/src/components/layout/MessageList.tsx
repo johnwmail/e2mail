@@ -91,6 +91,9 @@ const ThreadRow: React.FC<ThreadRowProps> = ({
   return (
     <div className={`${thread.unreadCount > 0 ? '' : ''}`}>
       <div
+        role="button"
+        tabIndex={0}
+        aria-pressed={activeUID !== null && memberUIDs.includes(activeUID)}
         className={`flex items-start gap-2.5 px-3 py-2.5 cursor-pointer transition select-none w-full min-w-0 ${
           activeUID !== null && memberUIDs.includes(activeUID)
             ? 'bg-blue-50/90 dark:bg-blue-950/50 border-l-4 border-blue-600'
@@ -99,6 +102,13 @@ const ThreadRow: React.FC<ThreadRowProps> = ({
               : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
         }`}
         onClick={() => onOpen(newest)}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onOpen(newest);
+          }
+        }}
       >
         <input
           type="checkbox"
@@ -152,9 +162,20 @@ const ThreadRow: React.FC<ThreadRowProps> = ({
           {thread.messages.map((m) => (
             <div
               key={m.uid}
+              role="button"
+              tabIndex={0}
+              aria-pressed={activeUID === m.uid}
               onClick={(e) => {
                 e.stopPropagation();
                 onOpen(m);
+              }}
+              onKeyDown={(e) => {
+                if (e.target !== e.currentTarget) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onOpen(m);
+                }
               }}
               className={`flex items-center gap-2.5 pl-14 pr-3 py-1.5 text-xs cursor-pointer min-w-0 ${
                 activeUID === m.uid ? 'bg-blue-100/50 dark:bg-blue-950/50 font-semibold' : 'hover:bg-slate-100/70 dark:hover:bg-slate-800/70'
@@ -703,9 +724,9 @@ export const MessageList: React.FC = () => {
 
   // Desktop multi-select (Ctrl/Cmd+click toggle, Shift+click range)
   const lastClickedIndexRef = useRef<number>(-1);
-  const handleRowClick = (msg: MessageSummary, index: number, e: React.MouseEvent) => {
-    // 長按（>=500ms）鎖定後釋放觸發嘅 click：吞掉，避免誤取消揀選
-    if (Date.now() - pointerDownTimeRef.current >= 500) {
+  const handleRowClick = (msg: MessageSummary, index: number, e: React.MouseEvent | React.KeyboardEvent) => {
+    // 長按（>=500ms）鎖定後釋放觸發嘅 click：吞掉，避免誤取消揀選（鍵盤操作唔受影響）
+    if (e.type !== 'keydown' && Date.now() - pointerDownTimeRef.current >= 500) {
       e.preventDefault();
       return;
     }
@@ -1227,7 +1248,17 @@ export const MessageList: React.FC = () => {
                 {/* 郵件內容（translate-x revealing） */}
                 <div
                   data-uid={msg.uid}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isSelected}
                   onClick={(e) => handleRowClick(msg, index, e)}
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleRowClick(msg, index, e);
+                    }
+                  }}
                   onPointerDown={() => handlePointerDown(index)}
                   onPointerUp={cancelLongPress}
                   onPointerMove={cancelLongPress}

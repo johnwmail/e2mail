@@ -129,7 +129,7 @@ const AccountsForm: React.FC<{
 
       <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700">
         <div className="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">{t('accounts.imap')}</div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className={labelCls}>{t('accounts.host')}</label>
             <input className={inputCls} value={form.imapHost} onChange={(e) => set('imapHost', e.target.value)} required />
@@ -147,7 +147,7 @@ const AccountsForm: React.FC<{
 
       <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700">
         <div className="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">{t('accounts.smtp')}</div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className={labelCls}>{t('accounts.host')}</label>
             <input className={inputCls} value={form.smtpHost} onChange={(e) => set('smtpHost', e.target.value)} required />
@@ -176,7 +176,7 @@ const AccountsForm: React.FC<{
 
       <details className="p-3 bg-amber-50/50 dark:bg-amber-950/20 rounded-lg border border-amber-200 dark:border-amber-800/50">
         <summary className="text-xs font-bold text-amber-800 dark:text-amber-300 cursor-pointer select-none">{t('accounts.sieveAdvanced')}</summary>
-        <div className="grid grid-cols-2 gap-3 mt-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
           <div>
             <label className={labelCls}>{t('accounts.sieveHost')}</label>
             <input className={inputCls} value={form.sieveHost || ''} onChange={(e) => set('sieveHost', e.target.value as any)} placeholder={form.imapHost ? t('accounts.sieveFollow', { host: form.imapHost }) : t('accounts.sieveFollowEmpty')} />
