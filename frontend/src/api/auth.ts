@@ -26,6 +26,13 @@ export const authApi = {
     return request<Session>('/auth/me');
   },
 
+  verifyPassword: async (password: string): Promise<{ verified: boolean }> => {
+    return request<{ verified: boolean }>('/auth/verify-password', {
+      method: 'POST',
+      body: JSON.stringify({ password }),
+    });
+  },
+
   changePassword: async (oldPassword: string, newPassword: string, confirmPassword: string, account?: string): Promise<{ changed: boolean }> => {
     return request<{ changed: boolean }>('/auth/change-password', {
       method: 'POST',

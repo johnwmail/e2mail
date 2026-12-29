@@ -9,6 +9,7 @@ vi.mock('../api/auth', () => ({
     verify2fa: vi.fn(),
     logout: vi.fn(),
     getMe: vi.fn(),
+    verifyPassword: vi.fn(),
   },
 }));
 
@@ -64,7 +65,7 @@ const loginReq = {
 describe('useAuthStore', () => {
   beforeEach(() => {
     localStorage.clear();
-    useAuthStore.setState({ session: null, isAuthenticated: false, isLoading: true });
+    useAuthStore.setState({ session: null, isAuthenticated: false, isLoading: true, isLocked: false });
     vi.clearAllMocks();
   });
 
@@ -110,6 +111,20 @@ describe('useAuthStore', () => {
     expect(useAuthStore.getState().session).toBeNull();
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
     expect(localStorage.getItem('e2Mail_token')).toBeNull();
+  });
+
+  it('lock/unlock toggles isLocked and logout clears it', async () => {
+    useAuthStore.setState({ session: fakeSession, isAuthenticated: true, isLocked: false });
+    useAuthStore.getState().lock();
+    expect(useAuthStore.getState().isLocked).toBe(true);
+    useAuthStore.getState().unlock();
+    expect(useAuthStore.getState().isLocked).toBe(false);
+
+    useAuthStore.getState().lock();
+    mockAuthApi.logout.mockResolvedValue(undefined);
+    await useAuthStore.getState().logout();
+    expect(useAuthStore.getState().isLocked).toBe(false);
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
 
   it('initAuth without a valid cookie finishes loading as unauthenticated', async () => {

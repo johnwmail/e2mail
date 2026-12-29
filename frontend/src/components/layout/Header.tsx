@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Mail, Search, LogOut, PenSquare, X, Menu, MessagesSquare } from 'lucide-react';
+import { Mail, Search, LogOut, PenSquare, X, Menu, MessagesSquare, Lock } from 'lucide-react';
 import { useQueries } from '@tanstack/react-query';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useMailStore } from '../../stores/useMailStore';
@@ -10,7 +10,7 @@ import { folderDisplayName, useI18n } from '../../i18n';
 
 export const Header: React.FC = () => {
   const { t } = useI18n();
-  const { session, logout } = useAuthStore();
+  const { session, logout, lock } = useAuthStore();
   const { searchQuery, searchInput, setSearchQuery, setSearchInput, clearSearch, openComposer, toggleSidebar, selectedUID, setSelectedUID, currentFolder, setCurrentFolder, setActiveAccountId, unreadView, setUnreadView, listMode, setListMode, setView } = useMailStore();
   const goHome = () => {
     clearSearch();
@@ -267,6 +267,16 @@ export const Header: React.FC = () => {
                   {session?.email}
                 </span>
               </div>
+
+              {/* 鎖定按鈕 (Desktop 顯示) */}
+              <button
+                onClick={lock}
+                className="hidden md:block p-1.5 text-slate-500 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition"
+                title={t('header.lock')}
+                aria-label={t('header.lock')}
+              >
+                <Lock className="w-4 h-4" />
+              </button>
 
               {/* 登出按鈕 (Desktop 顯示) */}
               <button

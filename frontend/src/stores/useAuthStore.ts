@@ -14,10 +14,13 @@ interface AuthState {
   session: Session | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isLocked: boolean;
   login: (req: LoginRequest) => Promise<LoginResult | null>;
   verify2fa: (challenge: string, code: string) => Promise<void>;
   loginWithWebAuthn: (challenge: string, assertion: unknown) => Promise<void>;
   logout: () => Promise<void>;
+  lock: () => void;
+  unlock: () => void;
   initAuth: () => Promise<void>;
 }
 
@@ -29,6 +32,7 @@ export const useAuthStore = create<AuthState>((set) => {
       session: res.session ?? null,
       isAuthenticated: true,
       isLoading: false,
+      isLocked: false,
     });
   };
 
@@ -36,6 +40,7 @@ export const useAuthStore = create<AuthState>((set) => {
     session: null,
     isAuthenticated: false,
     isLoading: true,
+    isLocked: false,
 
     login: async (req: LoginRequest) => {
       const res = await authApi.login(req);
@@ -68,8 +73,12 @@ export const useAuthStore = create<AuthState>((set) => {
         session: null,
         isAuthenticated: false,
         isLoading: false,
+        isLocked: false,
       });
     },
+
+    lock: () => set({ isLocked: true }),
+    unlock: () => set({ isLocked: false }),
 
     initAuth: async () => {
       // Cookie 會隨 same-origin request 自動送出；每次啟動向 server 確認會話。
@@ -79,12 +88,14 @@ export const useAuthStore = create<AuthState>((set) => {
           session,
           isAuthenticated: true,
           isLoading: false,
+          isLocked: false,
         });
       } catch {
         set({
           session: null,
           isAuthenticated: false,
           isLoading: false,
+          isLocked: false,
         });
       }
     },

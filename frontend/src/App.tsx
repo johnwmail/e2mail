@@ -4,6 +4,7 @@ import { useAuthStore } from './stores/useAuthStore';
 import { useMailStore } from './stores/useMailStore';
 import { useActiveAccount } from './hooks/useActiveAccount';
 import { LoginForm } from './components/auth/LoginForm';
+import { LockScreen } from './components/auth/LockScreen';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
 import { MessageList } from './components/layout/MessageList';
@@ -17,16 +18,18 @@ import { pgpService } from './api/pgp';
 import { refreshPgp } from './stores/usePgpStore';
 import { onboardingApi, OnboardingStatus } from './api/onboarding';
 import { applyDocumentLang, setLocale, t, useI18n } from './i18n';
+import { useIdleLock } from './hooks/useIdleLock';
 
 export const App: React.FC = () => {
   useI18n();
   const queryClient = useQueryClient();
-  const { isAuthenticated, isLoading, initAuth, logout } = useAuthStore();
+  const { isAuthenticated, isLoading, isLocked, initAuth, logout, lock } = useAuthStore();
   const view = useMailStore((s) => s.view);
   const composerKey = useMailStore((s) => s.composerKey);
   const activeAccount = useActiveAccount();
   const [showOnboarding, setShowOnboarding] = useState(false);
   const theme = useMailStore((s) => s.theme);
+  useIdleLock(isAuthenticated && !isLocked, lock);
 
   useEffect(() => {
     initAuth();
@@ -93,21 +96,27 @@ export const App: React.FC = () => {
     return () => media.removeEventListener('change', applyTheme);
   }, [theme]);
 
-  // 登入後每次從雲端載入 PGP 金鑰包（唔留 localStorage；logout/session 過期後再 fetch）
+  // 登入後每次從雲端載入 PGP 金鑰包（唔留 localStorage；logout/session 過期後再 fetch）。
+  // 鎖定時清走記憶體金鑰同 query cache，解鎖後重新由雲端載入。
   useEffect(() => {
-    if (isAuthenticated) {
-      pgpService.fetchKeyringFromCloud().then((cloudKey) => {
-        if (cloudKey) {
-          console.log(t('app.pgpCloudSynced', { keyId: cloudKey.keyId }));
-        }
-        refreshPgp();
-      });
+    if (!isAuthenticated) return;
+    if (isLocked) {
+      pgpService.clearKey();
+      queryClient.clear();
+      refreshPgp();
+      return;
     }
-  }, [isAuthenticated]);
+    pgpService.fetchKeyringFromCloud().then((cloudKey) => {
+      if (cloudKey) {
+        console.log(t('app.pgpCloudSynced', { keyId: cloudKey.keyId }));
+      }
+      refreshPgp();
+    });
+  }, [isAuthenticated, isLocked, queryClient]);
 
   // 訂閱 SSE 即時新信通知
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || isLocked) return;
 
     const disconnect = connectEvents((event) => {
       console.log('[SSE Event]', event);
@@ -125,7 +134,7 @@ export const App: React.FC = () => {
     return () => {
       disconnect();
     };
-  }, [isAuthenticated, queryClient]);
+  }, [isAuthenticated, isLocked, queryClient]);
 
   if (isLoading) {
     return (
@@ -137,6 +146,9 @@ export const App: React.FC = () => {
 
   if (!isAuthenticated) {
     return <LoginForm />;
+  }
+  if (isLocked) {
+    return <LockScreen />;
   }
 
   return (
