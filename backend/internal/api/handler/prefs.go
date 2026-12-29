@@ -45,7 +45,7 @@ func (h *PrefsHandler) GetPref(w http.ResponseWriter, r *http.Request) {
 	}
 	val, err := h.store.GetUserPref(owner, key, ctxDEK(r))
 	if err != nil {
-		response.InternalServerError(w, "failed to get pref: "+err.Error())
+		respondInternalError(w, "failed to get pref", err)
 		return
 	}
 	response.Success(w, map[string]string{"key": key, "value": val})
@@ -71,7 +71,7 @@ func (h *PrefsHandler) SetPref(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.store.SetUserPref(owner, key, req.Value, ctxDEK(r)); err != nil {
-		response.InternalServerError(w, "failed to set pref: "+err.Error())
+		respondInternalError(w, "failed to set pref", err)
 		return
 	}
 	response.Success(w, map[string]string{"key": key, "value": req.Value})

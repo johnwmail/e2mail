@@ -69,7 +69,7 @@ func (h *AddressContactsHandler) ListAddressContacts(w http.ResponseWriter, r *h
 	}
 	list, err := h.store.ListAddressContacts(owner, q, limit, offset, ctxDEK(r))
 	if err != nil {
-		response.InternalServerError(w, "failed to list contacts: "+err.Error())
+		respondInternalError(w, "failed to list contacts", err)
 		return
 	}
 	response.Success(w, list)
@@ -89,7 +89,7 @@ func (h *AddressContactsHandler) GetAddressContact(w http.ResponseWriter, r *htt
 	}
 	c, err := h.store.GetAddressContact(owner, id, ctxDEK(r))
 	if err != nil {
-		response.InternalServerError(w, "failed to get contact: "+err.Error())
+		respondInternalError(w, "failed to get contact", err)
 		return
 	}
 	if c == nil {
@@ -157,7 +157,7 @@ func (h *AddressContactsHandler) CreateAddressContact(w http.ResponseWriter, r *
 		c.DisplayName = c.Email
 	}
 	if err := h.store.CreateAddressContact(c, ctxDEK(r)); err != nil {
-		response.InternalServerError(w, "failed to create contact: "+err.Error())
+		respondInternalError(w, "failed to create contact", err)
 		return
 	}
 	response.Success(w, c)
@@ -177,7 +177,7 @@ func (h *AddressContactsHandler) UpdateAddressContact(w http.ResponseWriter, r *
 	}
 	existing, err := h.store.GetAddressContact(owner, id, ctxDEK(r))
 	if err != nil {
-		response.InternalServerError(w, "failed to get contact: "+err.Error())
+		respondInternalError(w, "failed to get contact", err)
 		return
 	}
 	if existing == nil {
@@ -228,7 +228,7 @@ func (h *AddressContactsHandler) UpdateAddressContact(w http.ResponseWriter, r *
 		existing.Note = strings.TrimSpace(req.Note)
 	}
 	if err := h.store.UpdateAddressContact(existing, ctxDEK(r)); err != nil {
-		response.InternalServerError(w, "failed to update contact: "+err.Error())
+		respondInternalError(w, "failed to update contact", err)
 		return
 	}
 	response.Success(w, existing)
@@ -250,7 +250,7 @@ func (h *AddressContactsHandler) DeleteAddressContact(w http.ResponseWriter, r *
 	existing, _ := h.store.GetAddressContact(owner, id, ctxDEK(r))
 	affected, err := h.store.DeleteAddressContact(owner, id)
 	if err != nil {
-		response.InternalServerError(w, "failed to delete contact: "+err.Error())
+		respondInternalError(w, "failed to delete contact", err)
 		return
 	}
 	if affected == 0 {
@@ -323,7 +323,7 @@ func (h *AddressContactsHandler) CreateFromEmail(w http.ResponseWriter, r *http.
 		}
 	}
 	if err := h.store.CreateAddressContact(c, ctxDEK(r)); err != nil {
-		response.InternalServerError(w, "failed to create contact: "+err.Error())
+		respondInternalError(w, "failed to create contact", err)
 		return
 	}
 	response.Success(w, c)
@@ -355,7 +355,7 @@ func (h *AddressContactsHandler) Resolve(w http.ResponseWriter, r *http.Request)
 	}
 	m, err := h.store.ResolveAddressContacts(owner, emails, ctxDEK(r))
 	if err != nil {
-		response.InternalServerError(w, "failed to resolve: "+err.Error())
+		respondInternalError(w, "failed to resolve", err)
 		return
 	}
 	response.Success(w, m)
@@ -399,7 +399,7 @@ func (h *AddressContactsHandler) GetAvatar(w http.ResponseWriter, r *http.Reques
 	id := chi.URLParam(r, "id")
 	c, err := h.store.GetAddressContact(owner, id, ctxDEK(r))
 	if err != nil {
-		response.InternalServerError(w, "failed to get contact: "+err.Error())
+		respondInternalError(w, "failed to get contact", err)
 		return
 	}
 	if c == nil || c.AvatarPath == "" {
@@ -445,7 +445,7 @@ func (h *AddressContactsHandler) PutAvatar(w http.ResponseWriter, r *http.Reques
 	id := chi.URLParam(r, "id")
 	c, err := h.store.GetAddressContact(owner, id, ctxDEK(r))
 	if err != nil {
-		response.InternalServerError(w, "failed to get contact: "+err.Error())
+		respondInternalError(w, "failed to get contact", err)
 		return
 	}
 	if c == nil {
@@ -497,7 +497,7 @@ func (h *AddressContactsHandler) PutAvatar(w http.ResponseWriter, r *http.Reques
 	}
 	dir := avatarDir(h.dataDir, owner)
 	if err := os.MkdirAll(dir, 0700); err != nil {
-		response.InternalServerError(w, "failed to create avatar dir: "+err.Error())
+		respondInternalError(w, "failed to create avatar dir", err)
 		return
 	}
 	// 刪除舊檔
@@ -511,12 +511,12 @@ func (h *AddressContactsHandler) PutAvatar(w http.ResponseWriter, r *http.Reques
 	// 實際路徑用 dir + id.ext
 	abs := filepath.Join(dir, c.ID+ext)
 	if err := os.WriteFile(abs, data, 0600); err != nil {
-		response.InternalServerError(w, "failed to save avatar: "+err.Error())
+		respondInternalError(w, "failed to save avatar", err)
 		return
 	}
 	c.AvatarPath = rel
 	if err := h.store.UpdateAddressContact(c, ctxDEK(r)); err != nil {
-		response.InternalServerError(w, "failed to update contact avatar: "+err.Error())
+		respondInternalError(w, "failed to update contact avatar", err)
 		return
 	}
 	response.Success(w, c)
@@ -531,7 +531,7 @@ func (h *AddressContactsHandler) DeleteAvatar(w http.ResponseWriter, r *http.Req
 	id := chi.URLParam(r, "id")
 	c, err := h.store.GetAddressContact(owner, id, ctxDEK(r))
 	if err != nil {
-		response.InternalServerError(w, "failed to get contact: "+err.Error())
+		respondInternalError(w, "failed to get contact", err)
 		return
 	}
 	if c == nil {
@@ -561,7 +561,7 @@ func (h *AddressContactsHandler) Export(w http.ResponseWriter, r *http.Request) 
 	}
 	list, err := h.store.ListAddressContacts(owner, "", 0, 0, ctxDEK(r))
 	if err != nil {
-		response.InternalServerError(w, "failed to list contacts: "+err.Error())
+		respondInternalError(w, "failed to list contacts", err)
 		return
 	}
 	if format == "vcf" || format == "vcard" {

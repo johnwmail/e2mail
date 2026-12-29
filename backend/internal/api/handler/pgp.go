@@ -51,7 +51,7 @@ func (h *PGPHandler) SaveKeyring(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.store.SaveKeyring(&req, authCtx.DEK); err != nil {
-		response.InternalServerError(w, "failed to persist keyring: "+err.Error())
+		respondInternalError(w, "failed to persist keyring", err)
 		return
 	}
 
@@ -72,7 +72,7 @@ func (h *PGPHandler) GetKeyring(w http.ResponseWriter, r *http.Request) {
 
 	payload, err := h.store.GetKeyring(sess.Email, authCtx.DEK)
 	if err != nil {
-		response.InternalServerError(w, "failed to read keyring: "+err.Error())
+		respondInternalError(w, "failed to read keyring", err)
 		return
 	}
 	if payload == nil {
@@ -99,7 +99,7 @@ func (h *PGPHandler) DeleteKeyring(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.store.DeleteKeyring(sess.Email); err != nil {
-		response.InternalServerError(w, "failed to delete keyring: "+err.Error())
+		respondInternalError(w, "failed to delete keyring", err)
 		return
 	}
 

@@ -106,7 +106,7 @@ func (h *SieveHandler) Capability(w http.ResponseWriter, r *http.Request) {
 	client, _, acc, cleanup, err := h.acquireSieveClient(r.Context(), r)
 	if err != nil {
 		log.Printf("[SIEVE] capability dial failed account=%s err=%v", accID(acc), err)
-		response.InternalServerError(w, "sieve unavailable: "+err.Error())
+		respondInternalError(w, "sieve unavailable", err)
 		return
 	}
 	defer cleanup()
@@ -120,14 +120,14 @@ func (h *SieveHandler) ListScripts(w http.ResponseWriter, r *http.Request) {
 	client, _, acc, cleanup, err := h.acquireSieveClient(r.Context(), r)
 	if err != nil {
 		log.Printf("[SIEVE] list dial failed account=%s err=%v", accID(acc), err)
-		response.InternalServerError(w, "sieve unavailable: "+err.Error())
+		respondInternalError(w, "sieve unavailable", err)
 		return
 	}
 	defer cleanup()
 	scripts, err := client.ListScripts()
 	if err != nil {
 		log.Printf("[SIEVE] LISTSCRIPTS failed account=%s err=%v", accID(acc), err)
-		response.InternalServerError(w, "LISTSCRIPTS failed: "+err.Error())
+		respondInternalError(w, "LISTSCRIPTS failed", err)
 		return
 	}
 	if scripts == nil {
@@ -158,17 +158,17 @@ func (h *SieveHandler) GetScript(w http.ResponseWriter, r *http.Request) {
 	}
 	client, _, _, cleanup, err := h.acquireSieveClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "sieve unavailable: "+err.Error())
+		respondInternalError(w, "sieve unavailable", err)
 		return
 	}
 	defer cleanup()
 	content, err := client.GetScript(name)
 	if err != nil {
 		if strings.Contains(err.Error(), "not found") || strings.Contains(strings.ToLower(err.Error()), "does not exist") {
-			response.NotFound(w, err.Error())
+			respondNotFound(w, "script not found", err)
 			return
 		}
-		response.InternalServerError(w, "GETSCRIPT failed: "+err.Error())
+		respondInternalError(w, "GETSCRIPT failed", err)
 		return
 	}
 	response.Success(w, map[string]string{"name": name, "content": content})
@@ -193,7 +193,7 @@ func (h *SieveHandler) PutScript(w http.ResponseWriter, r *http.Request) {
 	}
 	client, _, _, cleanup, err := h.acquireSieveClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "sieve unavailable: "+err.Error())
+		respondInternalError(w, "sieve unavailable", err)
 		return
 	}
 	defer cleanup()
@@ -207,7 +207,7 @@ func (h *SieveHandler) PutScript(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		response.InternalServerError(w, "PUTSCRIPT failed: "+err.Error())
+		respondInternalError(w, "PUTSCRIPT failed", err)
 		return
 	}
 	log.Printf("[SIEVE] PUTSCRIPT ok name=%s len=%d", name, len(req.Content))
@@ -223,12 +223,12 @@ func (h *SieveHandler) DeleteScript(w http.ResponseWriter, r *http.Request) {
 	}
 	client, _, _, cleanup, err := h.acquireSieveClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "sieve unavailable: "+err.Error())
+		respondInternalError(w, "sieve unavailable", err)
 		return
 	}
 	defer cleanup()
 	if err := client.DeleteScript(name); err != nil {
-		response.InternalServerError(w, "DELETESCRIPT failed: "+err.Error())
+		respondInternalError(w, "DELETESCRIPT failed", err)
 		return
 	}
 	log.Printf("[SIEVE] DELETESCRIPT ok name=%s", name)
@@ -246,12 +246,12 @@ func (h *SieveHandler) SetActive(w http.ResponseWriter, r *http.Request) {
 	}
 	client, _, _, cleanup, err := h.acquireSieveClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "sieve unavailable: "+err.Error())
+		respondInternalError(w, "sieve unavailable", err)
 		return
 	}
 	defer cleanup()
 	if err := client.SetActive(name); err != nil {
-		response.InternalServerError(w, "SETACTIVE failed: "+err.Error())
+		respondInternalError(w, "SETACTIVE failed", err)
 		return
 	}
 	log.Printf("[SIEVE] SETACTIVE ok name=%s", name)
@@ -262,12 +262,12 @@ func (h *SieveHandler) SetActive(w http.ResponseWriter, r *http.Request) {
 func (h *SieveHandler) Deactivate(w http.ResponseWriter, r *http.Request) {
 	client, _, _, cleanup, err := h.acquireSieveClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "sieve unavailable: "+err.Error())
+		respondInternalError(w, "sieve unavailable", err)
 		return
 	}
 	defer cleanup()
 	if err := client.SetActive(""); err != nil {
-		response.InternalServerError(w, "SETACTIVE (deactivate) failed: "+err.Error())
+		respondInternalError(w, "SETACTIVE (deactivate) failed", err)
 		return
 	}
 	response.Success(w, map[string]bool{"deactivated": true})
@@ -287,7 +287,7 @@ func (h *SieveHandler) CheckScript(w http.ResponseWriter, r *http.Request) {
 	}
 	client, _, _, cleanup, err := h.acquireSieveClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "sieve unavailable: "+err.Error())
+		respondInternalError(w, "sieve unavailable", err)
 		return
 	}
 	defer cleanup()
