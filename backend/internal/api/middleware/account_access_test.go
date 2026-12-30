@@ -64,6 +64,10 @@ func TestRequireAccountAccessUnknownPath(t *testing.T) {
 		{http.MethodGet, "/api/accounts/acc-unknown/folders", http.StatusNotFound},
 		{http.MethodGet, "/api/accounts/acc-2/folders", http.StatusNoContent},
 		{http.MethodPost, "/api/accounts/test", http.StatusNoContent},
+		{http.MethodGet, "/api/accounts/test/folders", http.StatusNotFound},
+		{http.MethodGet, "/api/accounts/test/folders/prefs", http.StatusNotFound},
+		{http.MethodGet, "/api/accounts/test/folders/order", http.StatusNotFound},
+		{http.MethodPost, "/api/accounts/test/default", http.StatusNotFound},
 		{http.MethodGet, "/api/accounts/", http.StatusNoContent},
 	} {
 		req := httptest.NewRequest(tc.method, tc.path, nil).WithContext(accountAccessContext())
