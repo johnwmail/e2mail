@@ -928,6 +928,20 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	response.Success(w, map[string]string{"message": "logged out successfully"})
 }
 
+// VerifyPassword 用於前端鎖定畫面解鎖：驗證目前使用者的登入（master）密碼。
+// 與其他敏感操作共用 step-up 限流，唔會建立新 session 或洩露憑證內容。
+func (h *AuthHandler) VerifyPassword(w http.ResponseWriter, r *http.Request) {
+	sess, ok := middleware.GetSessionFromContext(r.Context())
+	if !ok || sess == nil {
+		response.Unauthorized(w, "unauthorized")
+		return
+	}
+	if !h.requireStepUpPassword(w, r, sess.Email) {
+		return
+	}
+	response.Success(w, map[string]bool{"verified": true})
+}
+
 // Me 取得當前會話資訊
 func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 	sess, ok := middleware.GetSessionFromContext(r.Context())

@@ -93,6 +93,15 @@ export const zhHant = {
     messagesMode: '切換為單封模式',
     threadsMode: '切換為對話串模式',
     cancelSearch: '取消',
+    lock: '鎖定',
+  },
+  lock: {
+    title: '螢幕已鎖定',
+    hint: '為保護私隱，請輸入登入密碼解除鎖定。',
+    unlock: '解鎖',
+    unlocking: '解鎖中...',
+    wrongPassword: '登入密碼不正確，請重試。',
+    logout: '登出帳號',
   },
   sidebar: {
     mailboxes: '信箱',

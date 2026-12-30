@@ -95,6 +95,15 @@ export const en = {
     messagesMode: 'Switch to message list',
     threadsMode: 'Switch to conversation view',
     cancelSearch: 'Cancel',
+    lock: 'Lock',
+  },
+  lock: {
+    title: 'Screen locked',
+    hint: 'Enter your login password to unlock.',
+    unlock: 'Unlock',
+    unlocking: 'Unlocking…',
+    wrongPassword: 'Incorrect login password. Try again.',
+    logout: 'Sign out',
   },
   sidebar: {
     mailboxes: 'Mailboxes',
