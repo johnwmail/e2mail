@@ -106,6 +106,12 @@ describe('EmailFrame', () => {
     expect(allowed).not.toMatch(/<img[^>]*data-blocked-src/);
   });
 
+  it('uses an explicit white paper background for email body readability', () => {
+    renderFrame({ htmlBody: '<p>hello</p>' });
+    const doc = getFrame().srcdoc;
+    expect(doc).toContain('background: #ffffff');
+  });
+
   it('injects a restrictive CSP into the email iframe', () => {
     renderFrame({ htmlBody: '<p>hello</p>' });
     const doc = getFrame().srcdoc;

@@ -406,7 +406,7 @@ export const Composer: React.FC = () => {
               className="flex-1 text-sm outline-none bg-transparent min-w-0"
               autoFocus
             />
-            <div className="flex items-center gap-2 text-xs text-slate-400 shrink-0">
+            <div className="flex items-center gap-2 text-xs text-slate-500 shrink-0">
               {!showCc && (
                 <button
                   type="button"
@@ -430,10 +430,10 @@ export const Composer: React.FC = () => {
               <div className="absolute left-16 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg z-20 max-h-48 overflow-y-auto">
                 {toSuggestMerged.map((c) => (
                   <button key={c.id} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => applySuggest('to', c.email)} className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-blue-50 dark:hover:bg-slate-700 text-left">
-                    <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold shrink-0">{(c.displayName || c.email)[0].toUpperCase()}</div>
+                    <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[11px] font-bold shrink-0">{(c.displayName || c.email)[0].toUpperCase()}</div>
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-medium truncate">{c.displayName}</div>
-                      <div className="text-[11px] text-slate-500 truncate">{c.email}</div>
+                      <div className="text-xs text-slate-500 truncate">{c.email}</div>
                     </div>
                   </button>
                 ))}
@@ -461,10 +461,10 @@ export const Composer: React.FC = () => {
                 <div className="absolute left-16 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg z-20 max-h-48 overflow-y-auto">
                   {ccSuggestMerged.map((c) => (
                     <button key={c.id} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => applySuggest('cc', c.email)} className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-blue-50 dark:hover:bg-slate-700 text-left">
-                      <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold shrink-0">{(c.displayName || c.email)[0].toUpperCase()}</div>
+                      <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[11px] font-bold shrink-0">{(c.displayName || c.email)[0].toUpperCase()}</div>
                       <div className="min-w-0 flex-1">
                         <div className="text-xs font-medium truncate">{c.displayName}</div>
-                        <div className="text-[11px] text-slate-500 truncate">{c.email}</div>
+                        <div className="text-xs text-slate-500 truncate">{c.email}</div>
                       </div>
                     </button>
                   ))}
@@ -493,10 +493,10 @@ export const Composer: React.FC = () => {
                 <div className="absolute left-16 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg z-20 max-h-48 overflow-y-auto">
                   {bccSuggestMerged.map((c) => (
                     <button key={c.id} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => applySuggest('bcc', c.email)} className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-blue-50 dark:hover:bg-slate-700 text-left">
-                      <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold shrink-0">{(c.displayName || c.email)[0].toUpperCase()}</div>
+                      <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[11px] font-bold shrink-0">{(c.displayName || c.email)[0].toUpperCase()}</div>
                       <div className="min-w-0 flex-1">
                         <div className="text-xs font-medium truncate">{c.displayName}</div>
-                        <div className="text-[11px] text-slate-500 truncate">{c.email}</div>
+                        <div className="text-xs text-slate-500 truncate">{c.email}</div>
                       </div>
                     </button>
                   ))}
@@ -525,9 +525,9 @@ export const Composer: React.FC = () => {
                   key={i}
                   className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 dark:bg-slate-800 rounded-full text-xs text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
                 >
-                  <Paperclip className="w-3 h-3 text-slate-400 shrink-0" />
+                  <Paperclip className="w-3 h-3 text-slate-500 shrink-0" />
                   <span className="max-w-[140px] truncate">{file.name}</span>
-                  <span className="text-[10px] text-slate-400">
+                  <span className="text-[11px] text-slate-500">
                     ({(file.size / 1024).toFixed(0)} KB)
                   </span>
                   <button
@@ -609,7 +609,7 @@ export const Composer: React.FC = () => {
               <button
                 type="button"
                 onClick={requestClose}
-                className="p-2 text-slate-400 hover:text-red-600 rounded-lg transition"
+                className="p-2 text-slate-500 hover:text-red-600 rounded-lg transition"
                 title={t('composer.discard')}
                 aria-label={t('composer.discard')}
               >

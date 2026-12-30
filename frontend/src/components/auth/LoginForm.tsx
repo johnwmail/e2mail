@@ -327,7 +327,7 @@ export const LoginForm: React.FC = () => {
             )}
 
             {showPasskey && showCodeForm && (
-              <div className="flex items-center gap-3 text-[11px] text-slate-400">
+              <div className="flex items-center gap-3 text-xs text-slate-500">
                 <span className="flex-1 h-px bg-slate-200" />
                 <span>{t('login.orUseCode')}</span>
                 <span className="flex-1 h-px bg-slate-200" />
@@ -388,14 +388,14 @@ export const LoginForm: React.FC = () => {
                 {t('login.email')}
               </label>
               {detectedDomain && (
-                <span className="flex items-center gap-1 text-[11px] text-sky-600 font-medium animate-in fade-in shrink-0">
+                <span className="flex items-center gap-1 text-xs text-sky-600 font-medium animate-in fade-in shrink-0">
                   <Sparkles className="w-3 h-3" />
                   {t('login.autoMatched', { domain: detectedDomain })}
                 </span>
               )}
             </div>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 required
@@ -411,12 +411,12 @@ export const LoginForm: React.FC = () => {
                 placeholder="user@example.com"
                 className="w-full pl-10 pr-3.5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 focus:bg-white text-slate-900 placeholder:text-slate-400 transition"
               />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-300 dark:text-slate-600 pointer-events-none hidden sm:block">
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-300 dark:text-slate-600 pointer-events-none hidden sm:block">
                 {autofillHint}
               </span>
             </div>
             {autofillHint && (
-              <p className="mt-1 text-[10px] text-slate-400">
+              <p className="mt-1 text-[11px] text-slate-500">
                 {t('login.autofillHint', { email: autofillHint })}
               </p>
             )}
@@ -428,7 +428,7 @@ export const LoginForm: React.FC = () => {
               {t('login.mailPassword')}
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
@@ -442,7 +442,7 @@ export const LoginForm: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 p-0.5"
                 aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -466,7 +466,7 @@ export const LoginForm: React.FC = () => {
             {showAdvanced && (
               <div className="mt-3 p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-3 animate-in fade-in duration-150">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
                     {t('login.imapServer')}
                   </label>
                   <div className="flex gap-2">
@@ -488,7 +488,7 @@ export const LoginForm: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
                     {t('login.smtpServer')}
                   </label>
                   <div className="flex gap-2">
@@ -532,7 +532,7 @@ export const LoginForm: React.FC = () => {
         </form>
         )}
         {/* 版本資訊 */}
-        <div className="text-center mt-6 text-[11px] text-slate-400">
+        <div className="text-center mt-6 text-xs text-slate-500">
           Version: {import.meta.env.VITE_APP_VERSION || 'vdev'}
         </div>
       </div>

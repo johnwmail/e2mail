@@ -190,9 +190,9 @@ export const OnboardingWizard: React.FC<{
           <p className="text-xs text-slate-500 mt-1">
             {t('onboarding.intro')}
           </p>
-          <div className="flex gap-4 mt-3 text-[11px] font-semibold">
-            <span className={step === '2fa' ? 'text-blue-600' : 'text-slate-400'}>{t('onboarding.step2fa')}</span>
-            <span className={step === 'pgp' || step === 'done' ? 'text-blue-600' : 'text-slate-400'}>{t('onboarding.stepPgp')}</span>
+          <div className="flex gap-4 mt-3 text-xs font-semibold">
+            <span className={step === '2fa' ? 'text-blue-600' : 'text-slate-500'}>{t('onboarding.step2fa')}</span>
+            <span className={step === 'pgp' || step === 'done' ? 'text-blue-600' : 'text-slate-500'}>{t('onboarding.stepPgp')}</span>
           </div>
         </div>
 
@@ -209,7 +209,7 @@ export const OnboardingWizard: React.FC<{
               </div>
 
               {loading ? (
-                <div className="flex items-center justify-center p-8 text-slate-400 text-xs">
+                <div className="flex items-center justify-center p-8 text-slate-500 text-xs">
                   <Loader2 className="w-5 h-5 animate-spin mr-2" /> {t('onboarding.generatingCode')}
                 </div>
               ) : (
@@ -219,7 +219,7 @@ export const OnboardingWizard: React.FC<{
                       <QRCodeCanvas value={otpauthUrl} size={180} />
                     </div>
                   )}
-                  <div className="flex items-center gap-2 text-[11px]">
+                  <div className="flex items-center gap-2 text-xs">
                     <span className="text-slate-500">{t('onboarding.orEnterSecret')}</span>
                     <code className="font-mono text-slate-700 bg-slate-100 px-2 py-0.5 rounded">{secret}</code>
                     <button type="button" onClick={copyOtpauth} className="text-blue-600 hover:underline" aria-label={t('common.copy')}>
@@ -253,7 +253,7 @@ export const OnboardingWizard: React.FC<{
                   onChange={(e) => setMasterPassword(e.target.value)}
                   className="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-sky-400"
                 />
-                <p className="mt-1.5 text-[11px] text-slate-500 leading-relaxed">{t('security.stepUpHint')}</p>
+                <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">{t('security.stepUpHint')}</p>
               </div>
 
               {msg && (
@@ -281,7 +281,7 @@ export const OnboardingWizard: React.FC<{
               </div>
 
               {backupCodes.length > 0 && (
-                <div className="p-3.5 bg-slate-50 rounded-xl grid grid-cols-2 gap-2 text-[11px] font-mono text-slate-700">
+                <div className="p-3.5 bg-slate-50 rounded-xl grid grid-cols-2 gap-2 text-xs font-mono text-slate-700">
                   {backupCodes.map((c) => (
                     <span key={c}>{c}</span>
                   ))}
@@ -318,7 +318,7 @@ export const OnboardingWizard: React.FC<{
                         placeholder={t('onboarding.passphrasePlaceholder')}
                         className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-sky-400"
                       />
-                      <p className="mt-1 text-[10px] text-slate-400">{t('onboarding.passphraseHint')}</p>
+                      <p className="mt-1 text-[11px] text-slate-500">{t('onboarding.passphraseHint')}</p>
                     </div>
 
                     {msg && (

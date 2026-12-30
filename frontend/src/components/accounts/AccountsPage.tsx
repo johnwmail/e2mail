@@ -39,7 +39,7 @@ const emptyForm: AccountInput = {
 
 const inputCls =
   'w-full px-3 py-2 text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 placeholder-slate-400';
-const labelCls = 'text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5';
+const labelCls = 'text-xs font-semibold text-slate-500 dark:text-slate-400 mb-0.5';
 
 const AccountsForm: React.FC<{
   existing?: Account | null;
@@ -190,7 +190,7 @@ const AccountsForm: React.FC<{
           <input type="checkbox" checked={!!form.sieveUseTls} onChange={(e) => set('sieveUseTls', e.target.checked as any)} className="w-4 h-4 rounded" />
           {t('accounts.useTlsSieve')}
         </label>
-        <div className="text-[11px] text-slate-500 mt-2">{t('accounts.sieveHint')}</div>
+        <div className="text-xs text-slate-500 mt-2">{t('accounts.sieveHint')}</div>
       </details>
 
       {testResult && (
@@ -297,9 +297,9 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({ embedded = false }) 
           </button>
 
           {isLoading ? (
-            <div className="p-8 text-center text-xs text-slate-400">{t('accounts.loading')}</div>
+            <div className="p-8 text-center text-xs text-slate-500">{t('accounts.loading')}</div>
           ) : (accounts?.length ?? 0) === 0 ? (
-            <div className="p-12 text-center text-slate-400 text-xs">{t('accounts.empty')}</div>
+            <div className="p-12 text-center text-slate-500 text-xs">{t('accounts.empty')}</div>
           ) : (
             <div className="space-y-2 max-w-2xl">
               {accounts?.map((acc) => (
@@ -317,7 +317,7 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({ embedded = false }) 
                         <span className="px-1.5 py-0.5 text-[9px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 rounded">{t('accounts.active')}</span>
                       )}
                     </div>
-                    <div className="text-xs text-slate-400 truncate">
+                    <div className="text-xs text-slate-500 truncate">
                       {acc.email} · {acc.imapHost}:{acc.imapPort}
                     </div>
                   </div>

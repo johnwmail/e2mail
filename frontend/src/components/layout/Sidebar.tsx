@@ -134,7 +134,7 @@ const FolderBranch: React.FC<{
         {hasChildren ? (
           <button
             onClick={() => onToggle(node.path)}
-            className="flex items-center justify-center w-5 h-5 shrink-0 text-slate-400 hover:text-slate-600"
+            className="flex items-center justify-center w-5 h-5 shrink-0 text-slate-500 hover:text-slate-600"
             title={isExpanded ? t('sidebar.collapse') : t('sidebar.expand')}
             aria-label={isExpanded ? t('sidebar.collapse') : t('sidebar.expand')}
           >
@@ -154,13 +154,13 @@ const FolderBranch: React.FC<{
           style={{ paddingLeft: `${8 + depth * 12}px` }}
         >
           <div className="flex items-center gap-2.5 truncate">
-            <span className={isActive ? 'text-blue-600' : 'text-slate-400'}>
+            <span className={isActive ? 'text-blue-600' : 'text-slate-500'}>
               {node.folder ? getFolderIcon(node.folder.specialUse, node.folder.name) : <Folder className="w-4 h-4" />}
             </span>
             <span className="truncate">{node.displayName}</span>
           </div>
           {unread > 0 && (
-            <span className="px-2 py-0.5 text-[10px] font-bold bg-blue-600 text-white rounded-full shrink-0">
+            <span className="px-2 py-0.5 text-[11px] font-bold bg-blue-600 text-white rounded-full shrink-0">
               {unread}
             </span>
           )}
@@ -169,7 +169,7 @@ const FolderBranch: React.FC<{
           <button
             onClick={() => setConfirmEmpty(true)}
             disabled={emptying}
-            className="flex items-center justify-center w-6 h-6 mr-1 shrink-0 text-slate-400 hover:text-red-600 rounded-md hover:bg-red-50 dark:hover:bg-red-950/40 transition disabled:opacity-40"
+            className="flex items-center justify-center w-6 h-6 mr-1 shrink-0 text-slate-500 hover:text-red-600 rounded-md hover:bg-red-50 dark:hover:bg-red-950/40 transition disabled:opacity-40"
             title={t('sidebar.emptyTrash')}
             aria-label={t('sidebar.emptyTrashTitle')}
           >
@@ -276,7 +276,7 @@ const AccountFolders: React.FC<{
             : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
         }`}
       >
-        <span className="text-slate-400">
+        <span className="text-slate-500">
           {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
         </span>
         <span className="flex items-center gap-2 truncate">
@@ -286,7 +286,7 @@ const AccountFolders: React.FC<{
           <span className="truncate">{account.label || account.email}</span>
         </span>
         {accountUnread > 0 && (
-          <span className="ml-auto px-2 py-0.5 text-[10px] font-bold bg-blue-600 text-white rounded-full shrink-0">
+          <span className="ml-auto px-2 py-0.5 text-[11px] font-bold bg-blue-600 text-white rounded-full shrink-0">
             {accountUnread}
           </span>
         )}
@@ -310,20 +310,20 @@ const AccountFolders: React.FC<{
               title={t('sidebar.allUnread')}
             >
               <span className="flex items-center gap-2.5 truncate">
-                <MailOpen className="w-4 h-4 text-slate-400" />
+                <MailOpen className="w-4 h-4 text-slate-500" />
                 <span className="truncate">{t('header.unread')}</span>
               </span>
               {accountUnread > 0 && (
-                <span className="px-2 py-0.5 text-[10px] font-bold bg-blue-600 text-white rounded-full shrink-0">
+                <span className="px-2 py-0.5 text-[11px] font-bold bg-blue-600 text-white rounded-full shrink-0">
                   {accountUnread}
                 </span>
               )}
             </button>
 
             {isLoading ? (
-              <div className="p-3 text-xs text-slate-400">{t('sidebar.loadingFolders')}</div>
+              <div className="p-3 text-xs text-slate-500">{t('sidebar.loadingFolders')}</div>
             ) : visibleFolders.length === 0 ? (
-              <div className="p-3 text-xs text-slate-400">{t('sidebar.noFolders')}</div>
+              <div className="p-3 text-xs text-slate-500">{t('sidebar.noFolders')}</div>
             ) : (
               (() => {
                 const tree = buildFolderTree(visibleFolders);
@@ -358,14 +358,14 @@ const AccountFolders: React.FC<{
             )}
             <button
               onClick={() => refetch()}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] text-slate-400 hover:text-slate-600 transition ${isFetching ? 'animate-spin' : ''}`}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-500 hover:text-slate-600 transition ${isFetching ? 'animate-spin' : ''}`}
               title={t('sidebar.refreshFolders')}
             >
               <RefreshCw className="w-3 h-3" /> {t('common.refresh')}
             </button>
             <button
               onClick={() => setIsManagerOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] text-blue-600 hover:text-blue-700 transition"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-blue-600 hover:text-blue-700 transition"
             >
               <ListTree className="w-3 h-3" /> {t('sidebar.folderManager')}
             </button>
@@ -409,7 +409,7 @@ export const Sidebar: React.FC<{ hideDesktop?: boolean }> = ({ hideDesktop = fal
               <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
                 {session?.email}
               </div>
-              <div className="text-[10px] text-slate-400">{t('sidebar.accountsCount', { count: accounts.length })}</div>
+              <div className="text-[11px] text-slate-500">{t('sidebar.accountsCount', { count: accounts.length })}</div>
             </div>
           </div>
           <button
@@ -436,7 +436,7 @@ export const Sidebar: React.FC<{ hideDesktop?: boolean }> = ({ hideDesktop = fal
         {/* 帳號資料夾樹 */}
         <div>
           <div className="flex items-center px-2 mb-1">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{t('sidebar.mailboxes')}</span>
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{t('sidebar.mailboxes')}</span>
           </div>
 
           <div className="space-y-1">
@@ -476,7 +476,7 @@ export const Sidebar: React.FC<{ hideDesktop?: boolean }> = ({ hideDesktop = fal
       </div>
 
       {/* Build 資訊 */}
-      <div className="pt-2 text-[10px] font-mono text-slate-400 dark:text-slate-500 leading-relaxed select-none">
+      <div className="pt-2 text-[11px] font-mono text-slate-500 dark:text-slate-500 leading-relaxed select-none">
         <p>Version: {buildInfo.version}</p>
         <p>CommitHash: {buildInfo.commitHash.slice(0, 7)}</p>
         <p>BuildTime: {buildInfo.buildTime}</p>

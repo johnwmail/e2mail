@@ -126,7 +126,7 @@ const FolderManagerModal: React.FC<{
           </button>
         </div>
 
-        <div className="flex items-center justify-between px-4 py-2 border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-400">
+        <div className="flex items-center justify-between px-4 py-2 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
           <span>{t('folderManager.hint')}</span>
           <button onClick={() => refetch()} className={`flex items-center gap-1 hover:text-slate-600 transition ${isFetching ? 'animate-spin' : ''}`} aria-label={t('common.refresh')}>
             <RefreshCw className="w-3.5 h-3.5" />
@@ -136,18 +136,18 @@ const FolderManagerModal: React.FC<{
         {/* 頂層資料夾顯示次序（↑/↓ 重排） */}
         {orderedTopFolders.length > 0 && (
           <div className="px-4 py-2 border-b border-slate-200 dark:border-slate-800">
-            <div className="text-[11px] font-semibold text-slate-500 mb-1.5">{t('folderManager.topLevelOrder')}</div>
+            <div className="text-xs font-semibold text-slate-500 mb-1.5">{t('folderManager.topLevelOrder')}</div>
             <div className="space-y-1">
               {orderedTopFolders.map((f, i) => (
                 <div key={f.name} className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/50 rounded-lg px-2 py-1.5">
-                  <span className="text-slate-400">{getFolderIcon(f.specialUse, f.name)}</span>
+                  <span className="text-slate-500">{getFolderIcon(f.specialUse, f.name)}</span>
                   <span className="flex-1 min-w-0 truncate text-xs font-medium text-slate-700 dark:text-slate-200">
                     {folderDisplayName(f.name, f.specialUse)}
                   </span>
-                  <button onClick={() => moveTop(i, -1)} disabled={i === 0} className="p-1 text-slate-400 hover:text-blue-600 rounded disabled:opacity-20 transition" title={t('folderManager.moveUp')} aria-label={t('folderManager.moveUp')}>
+                  <button onClick={() => moveTop(i, -1)} disabled={i === 0} className="p-1 text-slate-500 hover:text-blue-600 rounded disabled:opacity-20 transition" title={t('folderManager.moveUp')} aria-label={t('folderManager.moveUp')}>
                     <ArrowUp className="w-3.5 h-3.5" />
                   </button>
-                  <button onClick={() => moveTop(i, 1)} disabled={i === orderedTopFolders.length - 1} className="p-1 text-slate-400 hover:text-blue-600 rounded disabled:opacity-20 transition" title={t('folderManager.moveDown')} aria-label={t('folderManager.moveDown')}>
+                  <button onClick={() => moveTop(i, 1)} disabled={i === orderedTopFolders.length - 1} className="p-1 text-slate-500 hover:text-blue-600 rounded disabled:opacity-20 transition" title={t('folderManager.moveDown')} aria-label={t('folderManager.moveDown')}>
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -158,7 +158,7 @@ const FolderManagerModal: React.FC<{
 
         <div className="max-h-[60vh] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
           {isLoading ? (
-            <div className="p-8 text-center text-slate-400 text-xs">{t('folderManager.loading')}</div>
+            <div className="p-8 text-center text-slate-500 text-xs">{t('folderManager.loading')}</div>
           ) : (
             folders?.map((folder) => {
               const disabled = folder.specialUse === 'inbox' || folder.name.toUpperCase() === 'INBOX';
@@ -172,12 +172,12 @@ const FolderManagerModal: React.FC<{
                     onChange={() => toggle(folder)}
                     className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-0"
                   />
-                  <span className="text-slate-400">{getFolderIcon(folder.specialUse, folder.name)}</span>
+                  <span className="text-slate-500">{getFolderIcon(folder.specialUse, folder.name)}</span>
                   <span className="flex-1 min-w-0 truncate text-xs font-medium text-slate-700 dark:text-slate-200">
                     {folderDisplayName(folder.name, folder.specialUse)}
                   </span>
-                  {disabled && <span className="text-[10px] text-slate-400 shrink-0">{t('folderManager.required')}</span>}
-                  {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-400 shrink-0" />}
+                  {disabled && <span className="text-[11px] text-slate-500 shrink-0">{t('folderManager.required')}</span>}
+                  {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-500 shrink-0" />}
                 </label>
               );
             })
