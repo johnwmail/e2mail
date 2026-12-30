@@ -82,19 +82,19 @@ func (h *MailHandler) SetFolderSubscription(w http.ResponseWriter, r *http.Reque
 
 	client, release, _, _, err := h.acquireClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "failed to get IMAP connection: "+err.Error())
+		respondInternalError(w, "failed to get IMAP connection", err)
 		return
 	}
 	defer release()
 
 	if req.Subscribed {
 		if err := client.SubscribeFolder(r.Context(), req.Name); err != nil {
-			response.InternalServerError(w, err.Error())
+			respondInternalError(w, "internal server error", err)
 			return
 		}
 	} else {
 		if err := client.UnsubscribeFolder(r.Context(), req.Name); err != nil {
-			response.InternalServerError(w, err.Error())
+			respondInternalError(w, "internal server error", err)
 			return
 		}
 	}
@@ -107,14 +107,14 @@ func (h *MailHandler) SetFolderSubscription(w http.ResponseWriter, r *http.Reque
 func (h *MailHandler) ListFolders(w http.ResponseWriter, r *http.Request) {
 	client, release, _, _, err := h.acquireClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "failed to get IMAP connection: "+err.Error())
+		respondInternalError(w, "failed to get IMAP connection", err)
 		return
 	}
 	defer release()
 
 	folders, err := client.ListFolders(r.Context())
 	if err != nil {
-		response.InternalServerError(w, "failed to list folders: "+err.Error())
+		respondInternalError(w, "failed to list folders", err)
 		return
 	}
 
@@ -147,7 +147,7 @@ func (h *MailHandler) ListMessages(w http.ResponseWriter, r *http.Request) {
 
 	client, release, authCtx, _, err := h.acquireClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "failed to get IMAP connection: "+err.Error())
+		respondInternalError(w, "failed to get IMAP connection", err)
 		return
 	}
 	defer release()
@@ -174,13 +174,13 @@ func (h *MailHandler) ListMessages(w http.ResponseWriter, r *http.Request) {
 			}
 			terr = ferr
 		}
-		response.InternalServerError(w, "failed to fetch threads: "+terr.Error())
+		respondInternalError(w, "failed to fetch threads", terr)
 		return
 	}
 
 	result, err := client.FetchMessageSummaries(r.Context(), folder, page, limit, query)
 	if err != nil {
-		response.InternalServerError(w, "failed to fetch messages: "+err.Error())
+		respondInternalError(w, "failed to fetch messages", err)
 		return
 	}
 
@@ -204,14 +204,14 @@ func (h *MailHandler) ListUnreadMessages(w http.ResponseWriter, r *http.Request)
 
 	client, release, _, _, err := h.acquireClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "failed to get IMAP connection: "+err.Error())
+		respondInternalError(w, "failed to get IMAP connection", err)
 		return
 	}
 	defer release()
 
 	folders, err := client.ListFolders(r.Context())
 	if err != nil {
-		response.InternalServerError(w, "failed to list folders: "+err.Error())
+		respondInternalError(w, "failed to list folders", err)
 		return
 	}
 	names := make([]string, 0, len(folders))
@@ -235,7 +235,7 @@ func (h *MailHandler) ListUnreadMessages(w http.ResponseWriter, r *http.Request)
 
 	result, err := client.FetchAllUnread(r.Context(), names, page, limit)
 	if err != nil {
-		response.InternalServerError(w, "failed to fetch unread messages: "+err.Error())
+		respondInternalError(w, "failed to fetch unread messages", err)
 		return
 	}
 	response.Success(w, result)
@@ -257,14 +257,14 @@ func (h *MailHandler) GetMessageDetail(w http.ResponseWriter, r *http.Request) {
 
 	client, release, _, _, err := h.acquireClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "failed to get IMAP connection: "+err.Error())
+		respondInternalError(w, "failed to get IMAP connection", err)
 		return
 	}
 	defer release()
 
 	msg, err := client.FetchMessageDetail(r.Context(), folder, uint32(uid64))
 	if err != nil {
-		response.NotFound(w, "message not found or failed to parse: "+err.Error())
+		respondNotFound(w, "message not found or failed to parse", err)
 		return
 	}
 
@@ -326,14 +326,14 @@ func (h *MailHandler) DownloadAttachment(w http.ResponseWriter, r *http.Request)
 
 	client, release, _, _, err := h.acquireClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "failed to get IMAP connection: "+err.Error())
+		respondInternalError(w, "failed to get IMAP connection", err)
 		return
 	}
 	defer release()
 
 	msg, err := client.FetchMessageDetail(r.Context(), folder, uint32(uid64))
 	if err != nil {
-		response.NotFound(w, "message not found: "+err.Error())
+		respondNotFound(w, "message not found", err)
 		return
 	}
 
@@ -431,13 +431,13 @@ func (h *MailHandler) SetFlags(w http.ResponseWriter, r *http.Request) {
 
 	client, release, _, _, err := h.acquireClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "failed to get IMAP connection: "+err.Error())
+		respondInternalError(w, "failed to get IMAP connection", err)
 		return
 	}
 	defer release()
 
 	if err := client.SetFlags(r.Context(), req.Folder, req.UIDs, req.Flags, req.Op); err != nil {
-		response.InternalServerError(w, "failed to update flags: "+err.Error())
+		respondInternalError(w, "failed to update flags", err)
 		return
 	}
 
@@ -466,14 +466,14 @@ func (h *MailHandler) MoveMessages(w http.ResponseWriter, r *http.Request) {
 
 	client, release, _, _, err := h.acquireClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "failed to get IMAP connection: "+err.Error())
+		respondInternalError(w, "failed to get IMAP connection", err)
 		return
 	}
 	defer release()
 
 	if err := client.MoveMessages(r.Context(), req.Folder, req.UIDs, req.DestFolder); err != nil {
 		log.Printf("[MAIL] move messages FAILED: folder=%s uids=%v dest=%s err=%v", req.Folder, req.UIDs, req.DestFolder, err)
-		response.InternalServerError(w, "failed to move messages: "+err.Error())
+		respondInternalError(w, "failed to move messages", err)
 		return
 	}
 
@@ -500,14 +500,14 @@ func (h *MailHandler) EmptyFolder(w http.ResponseWriter, r *http.Request) {
 
 	client, release, _, _, err := h.acquireClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "failed to get IMAP connection: "+err.Error())
+		respondInternalError(w, "failed to get IMAP connection", err)
 		return
 	}
 	defer release()
 
 	if err := client.EmptyFolder(r.Context(), req.Folder); err != nil {
 		log.Printf("[MAIL] empty folder FAILED: folder=%s err=%v", req.Folder, err)
-		response.InternalServerError(w, "failed to empty folder: "+err.Error())
+		respondInternalError(w, "failed to empty folder", err)
 		return
 	}
 
@@ -540,14 +540,14 @@ func (h *MailHandler) DeleteMessages(w http.ResponseWriter, r *http.Request) {
 
 	client, release, _, _, err := h.acquireClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "failed to get IMAP connection: "+err.Error())
+		respondInternalError(w, "failed to get IMAP connection", err)
 		return
 	}
 	defer release()
 
 	if err := client.DeleteMessages(r.Context(), req.Folder, req.UIDs, req.Permanent); err != nil {
 		log.Printf("[MAIL] delete FAILED: folder=%s uids=%v permanent=%v err=%v", req.Folder, req.UIDs, req.Permanent, err)
-		response.InternalServerError(w, "failed to delete messages: "+err.Error())
+		respondInternalError(w, "failed to delete messages", err)
 		return
 	}
 
@@ -641,7 +641,7 @@ func (h *MailHandler) SendMessage(w http.ResponseWriter, r *http.Request) {
 	// 透過 SMTP 送出
 	if err := h.sender.Send(r.Context(), smtpCfg, outMsg); err != nil {
 		log.Printf("[SMTP ERROR] Send failed: %v", err)
-		response.InternalServerError(w, "failed to send email via SMTP: "+err.Error())
+		respondInternalError(w, "failed to send email via SMTP", err)
 		return
 	}
 
@@ -694,12 +694,12 @@ func (h *MailHandler) SaveDraft(w http.ResponseWriter, r *http.Request) {
 	}
 	rawMIME, err := h.sender.BuildMIMEMessage(outMsg)
 	if err != nil {
-		response.InternalServerError(w, "failed to build draft: "+err.Error())
+		respondInternalError(w, "failed to build draft", err)
 		return
 	}
 	client, release, _, _, err := h.acquireClient(r.Context(), r)
 	if err != nil {
-		response.InternalServerError(w, "failed to get IMAP connection: "+err.Error())
+		respondInternalError(w, "failed to get IMAP connection", err)
 		return
 	}
 	defer release()
@@ -708,7 +708,7 @@ func (h *MailHandler) SaveDraft(w http.ResponseWriter, r *http.Request) {
 		log.Printf("[DRAFT] ensure folder %s: %v", folder, err)
 	}
 	if err := client.AppendMessage(r.Context(), folder, rawMIME, []imap.Flag{imap.FlagSeen, imap.FlagDraft}); err != nil {
-		response.InternalServerError(w, "failed to save draft: "+err.Error())
+		respondInternalError(w, "failed to save draft", err)
 		return
 	}
 	response.Success(w, map[string]string{"message": "draft saved", "folder": folder})

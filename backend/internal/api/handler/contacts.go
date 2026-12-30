@@ -96,7 +96,7 @@ func (h *ContactsHandler) ListContacts(w http.ResponseWriter, r *http.Request) {
 	}
 	contacts, err := h.store.ListContacts(owner, ctxDEK(r))
 	if err != nil {
-		response.InternalServerError(w, "failed to list contacts: "+err.Error())
+		respondInternalError(w, "failed to list contacts", err)
 		return
 	}
 	out := make([]ContactKeyDTO, 0, len(contacts))
@@ -124,7 +124,7 @@ func (h *ContactsHandler) UpsertContact(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if err := h.store.UpsertContact(contact, ctxDEK(r)); err != nil {
-		response.InternalServerError(w, "failed to save contact: "+err.Error())
+		respondInternalError(w, "failed to save contact", err)
 		return
 	}
 	response.Success(w, map[string]any{
@@ -164,7 +164,7 @@ func (h *ContactsHandler) BulkUpsertContacts(w http.ResponseWriter, r *http.Requ
 	}
 	saved, skipped, err := h.store.BulkUpsertContacts(owner, contacts, ctxDEK(r))
 	if err != nil {
-		response.InternalServerError(w, "failed to bulk save contacts: "+err.Error())
+		respondInternalError(w, "failed to bulk save contacts", err)
 		return
 	}
 	response.Success(w, map[string]any{
@@ -195,7 +195,7 @@ func (h *ContactsHandler) DeleteContact(w http.ResponseWriter, r *http.Request) 
 	log.Printf("[DELETE CONTACT] owner=%q email=%q", owner, email)
 	affected, err := h.store.DeleteContact(owner, email)
 	if err != nil {
-		response.InternalServerError(w, "failed to delete contact: "+err.Error())
+		respondInternalError(w, "failed to delete contact", err)
 		return
 	}
 	log.Printf("[DELETE CONTACT] owner=%q email=%q affected=%d", owner, email, affected)

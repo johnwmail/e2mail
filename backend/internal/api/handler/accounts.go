@@ -134,7 +134,7 @@ func (h *AccountsHandler) EnsureJunkFolder(w http.ResponseWriter, r *http.Reques
 	}
 	client, err := imapinternal.NewClient(imapCfg)
 	if err != nil {
-		response.InternalServerError(w, "failed to connect IMAP: "+err.Error())
+		respondInternalError(w, "failed to connect IMAP", err)
 		return
 	}
 	defer func() { _ = client.Close() }()
@@ -341,7 +341,7 @@ func (h *AccountsHandler) CreateAccount(w http.ResponseWriter, r *http.Request) 
 	}
 
 	if err := h.storage.CreateAccount(acc, authCtx.DEK); err != nil {
-		response.InternalServerError(w, "failed to create account: "+err.Error())
+		respondInternalError(w, "failed to create account", err)
 		return
 	}
 
@@ -432,7 +432,7 @@ func (h *AccountsHandler) UpdateAccount(w http.ResponseWriter, r *http.Request) 
 	}
 
 	if err := h.storage.UpdateAccount(existing, authCtx.DEK); err != nil {
-		response.InternalServerError(w, "failed to update account: "+err.Error())
+		respondInternalError(w, "failed to update account", err)
 		return
 	}
 
@@ -456,7 +456,7 @@ func (h *AccountsHandler) DeleteAccount(w http.ResponseWriter, r *http.Request) 
 	}
 
 	if err := h.storage.DeleteAccount(authCtx.Session.Email, id); err != nil {
-		response.InternalServerError(w, "failed to delete account: "+err.Error())
+		respondInternalError(w, "failed to delete account", err)
 		return
 	}
 
@@ -477,7 +477,7 @@ func (h *AccountsHandler) SetDefaultAccount(w http.ResponseWriter, r *http.Reque
 
 	id := chi.URLParam(r, "id")
 	if err := h.storage.SetDefaultAccount(authCtx.Session.Email, id); err != nil {
-		response.InternalServerError(w, "failed to set default account: "+err.Error())
+		respondInternalError(w, "failed to set default account", err)
 		return
 	}
 

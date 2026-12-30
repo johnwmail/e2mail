@@ -138,7 +138,7 @@ func (h *ContactsHandler) ImportContacts(w http.ResponseWriter, r *http.Request)
 	saved, skippedList, err := h.store.BulkUpsertContacts(owner, contacts, ctxDEK(r))
 	if err != nil {
 		log.Printf("[IMPORT] %s: bulk save failed: %v", owner, err)
-		response.InternalServerError(w, "failed to bulk save contacts: "+err.Error())
+		respondInternalError(w, "failed to bulk save contacts", err)
 		return
 	}
 	log.Printf("[IMPORT] %s: saved=%d skipped=%d invalid=%d", owner, saved, len(skippedList), invalid)
