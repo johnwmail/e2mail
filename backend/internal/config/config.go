@@ -23,7 +23,6 @@ type ServerConfig struct {
 	DefaultSieveUseTLS           bool
 	DefaultSieveAllowInsecureTLS bool
 	SieveDebug                   bool
-	CookieSecure                 bool
 	Require2FA                   bool
 	RequirePGP                   bool
 	DBBackup                     DBBackupSchedule
@@ -93,7 +92,6 @@ func Load() *ServerConfig {
 		DefaultSieveUseTLS:           true,
 		DefaultAllowInsecureTLS:      false,
 		DefaultSieveAllowInsecureTLS: false,
-		CookieSecure:                 true,
 		Require2FA:                   true,
 		RequirePGP:                   true,
 		DBBackup:                     DBBackupDisable,
@@ -132,9 +130,6 @@ func Load() *ServerConfig {
 
 	if v := os.Getenv("SIEVE_DEBUG"); v != "" {
 		cfg.SieveDebug = parseBool(v)
-	}
-	if v := os.Getenv("COOKIE_SECURE"); v != "" {
-		cfg.CookieSecure = parseBool(v)
 	}
 	if v := os.Getenv("REQUIRE_2FA"); v != "" {
 		cfg.Require2FA = parseBool(v)

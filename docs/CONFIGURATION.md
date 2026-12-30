@@ -202,6 +202,12 @@ MAIL_SMTP_HOST=mail.wonghome.net  # trusted
 This allows a LAN mail server without any extra allow-list variable. Other
 private hosts remain blocked.
 
+## HTTPS requirement
+
+`e2Mail_session` cookie is always set with `Secure` + `HttpOnly` + `SameSite=Lax`.
+Browsers must access e2Mail over HTTPS; a reverse proxy may terminate TLS and
+forward plain HTTP to the backend over loopback/trusted network.
+
 ## Docker Compose example
 
 ```yaml
@@ -214,7 +220,6 @@ services:
 
 ```env
 MAIL_SERVER=example.com
-COOKIE_SECURE=true
 HTTP_ALLOWED_HOSTS=mail.example.com
 ```
 
@@ -226,7 +231,6 @@ rc_start() {
 		PORT=8080 \
 		DATA_DIR=/var/e2mail \
 		SESSION_SECRET=REPLACE_ME \
-		COOKIE_SECURE=true \
 		HTTP_ALLOWED_HOSTS=mail.example.com \
 		MAIL_SERVER=example.com \
 		MAIL_IMAP_HOST=mail.example.com \
