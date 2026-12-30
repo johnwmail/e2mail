@@ -1,4 +1,11 @@
-import * as openpgp from 'openpgp';
+import type * as openpgp from 'openpgp';
+
+type OpenPgpModule = typeof import('openpgp');
+let openpgpLoader: Promise<OpenPgpModule> | null = null;
+const loadOpenpgp = (): Promise<OpenPgpModule> => {
+  if (!openpgpLoader) openpgpLoader = import('openpgp');
+  return openpgpLoader;
+};
 import { request } from './client';
 import { t } from '../i18n';
 
@@ -207,6 +214,7 @@ export const isAsciiText = (bytes: Uint8Array): boolean => {
 };
 
 export const fileToPublicKeyArmor = async (file: File): Promise<string> => {
+  const openpgp = await loadOpenpgp();
   const buf = await file.arrayBuffer();
   const bytes = new Uint8Array(buf);
   if (isAsciiText(bytes)) {
@@ -220,6 +228,7 @@ export const fileToPublicKeyArmor = async (file: File): Promise<string> => {
 };
 
 export const fileToPrivateKeyArmor = async (file: File): Promise<string> => {
+  const openpgp = await loadOpenpgp();
   const buf = await file.arrayBuffer();
   const bytes = new Uint8Array(buf);
   if (isAsciiText(bytes)) {
@@ -270,6 +279,7 @@ export const pgpService = {
     email: string,
     passphrase?: string
   ): Promise<PgpKeyPair> => {
+    const openpgp = await loadOpenpgp();
     const { privateKey, publicKey } = await openpgp.generateKey({
       type: 'ecc',
       curve: 'ed25519Legacy',
@@ -294,6 +304,7 @@ export const pgpService = {
 
   // 2. 解析金鑰檔案 (自動擷取 Email、姓名、Key ID 與指紋)
   parseKeyInfo: async (armored: string): Promise<ParsedKeyInfo> => {
+    const openpgp = await loadOpenpgp();
     armored = armored.trim();
     const isPrivate = /BEGIN PGP PRIVATE KEY BLOCK/i.test(armored);
 
@@ -305,6 +316,7 @@ export const pgpService = {
   },
 
   parseMultipleKeys: async (armored: string): Promise<ParsedKeyInfo[]> => {
+    const openpgp = await loadOpenpgp();
     armored = armored.trim();
     if (!armored) {
       throw new Error(t('pgp.noPgpBlock'));
@@ -401,6 +413,7 @@ export const pgpService = {
     publicKeyArmored?: string,
     passphrase?: string
   ): Promise<PgpKeyPair> => {
+    const openpgp = await loadOpenpgp();
     const privKey = await openpgp.readPrivateKey({ armoredKey: privateKeyArmored });
 
     // 若私鑰有 passphrase 保護，立即驗證（確保 key 用得到）
@@ -494,6 +507,7 @@ export const pgpService = {
   },
 
   isPrivateKeyEncrypted: async (privateKeyArmored: string): Promise<boolean> => {
+    const openpgp = await loadOpenpgp();
     try {
       const privateKey = await openpgp.readPrivateKey({ armoredKey: privateKeyArmored });
       return !privateKey.isDecrypted();
@@ -591,6 +605,7 @@ export const pgpService = {
     signerPrivateKeyArmored?: string;
     passphrase?: string;
   }): Promise<string> => {
+    const openpgp = await loadOpenpgp();
     const encryptionKeys = await Promise.all(
       recipientPublicKeysArmored.map((armoredKey) => openpgp.readKey({ armoredKey }))
     );
@@ -632,6 +647,7 @@ export const pgpService = {
     signerPrivateKeyArmored?: string;
     passphrase?: string;
   }): Promise<Uint8Array> => {
+    const openpgp = await loadOpenpgp();
     const encryptionKeys = await Promise.all(
       recipientPublicKeysArmored.map((armoredKey) => openpgp.readKey({ armoredKey }))
     );
@@ -669,6 +685,7 @@ export const pgpService = {
     passphrase?: string;
     senderPublicKeyArmored?: string;
   }): Promise<{ data: string; verified: boolean; signatureKeyId?: string }> => {
+    const openpgp = await loadOpenpgp();
     let privateKey = await openpgp.readPrivateKey({ armoredKey: privateKeyArmored });
     if (!privateKey.isDecrypted()) {
       try {
