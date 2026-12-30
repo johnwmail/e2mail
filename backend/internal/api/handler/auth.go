@@ -81,7 +81,7 @@ func (h *AuthHandler) webauthnReady() bool {
 // reverse proxy 終止 TLS 後以 HTTP 轉發到本 app；Secure 只影響瀏覽器端）。
 func (h *AuthHandler) setSessionCookie(w http.ResponseWriter, r *http.Request, sessionID string) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     "e2Mail_session",
+		Name:     middleware.SessionCookieName,
 		Value:    sessionID,
 		Path:     "/",
 		Expires:  time.Now().Add(h.sessionTTL),
@@ -908,7 +908,7 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 
 	// 清除 Cookie
 	http.SetCookie(w, &http.Cookie{
-		Name:     "e2Mail_session",
+		Name:     middleware.SessionCookieName,
 		Value:    "",
 		Path:     "/",
 		Expires:  time.Unix(0, 0),

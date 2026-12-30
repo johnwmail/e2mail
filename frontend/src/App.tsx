@@ -41,27 +41,40 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
   }, [initAuth, logout]);
 
-  // 登入後檢查 onboarding 完成度（依 REQUIRE_2FA / REQUIRE_PGP）；未完成則顯示 wizard
+  // 登入後檢查 onboarding 完成度（依 REQUIRE_2FA / REQUIRE_PGP）；未完成則只顯示 wizard
   const [onboardingStatus, setOnboardingStatus] = useState<OnboardingStatus | null>(null);
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated) {
+      setOnboardingStatus(null);
+      setShowOnboarding(false);
+      setOnboardingChecked(false);
+      return;
+    }
+    let cancelled = false;
     (async () => {
       try {
         const st = await onboardingApi.status();
+        if (cancelled) return;
         setOnboardingStatus(st);
         if (!st.completed) {
           setShowOnboarding(true);
         }
       } catch {
-        // 忽略檢查失敗
+        // 檢查失敗唔阻塞 UI；backend gate 仍會保護 API。
+      } finally {
+        if (!cancelled) setOnboardingChecked(true);
       }
     })();
-  }, [isAuthenticated, view]);
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
 
   // 登入後從 DB 載入 listMode（threads/messages），覆蓋本地快取，做到跨裝置一致
   const setListMode = useMailStore((s) => s.setListMode);
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || showOnboarding) return;
     import('./api/prefs')
       .then(async ({ prefsApi }) => {
         const [mode, savedTheme, savedLocale] = await Promise.all([
@@ -80,7 +93,7 @@ export const App: React.FC = () => {
         }
       })
       .catch(() => {});
-  }, [isAuthenticated, setListMode]);
+  }, [isAuthenticated, showOnboarding, setListMode]);
 
   // 套用外觀設定；system 模式會即時跟隨作業系統配色。
   useEffect(() => {
@@ -99,7 +112,7 @@ export const App: React.FC = () => {
   // 登入後每次從雲端載入 PGP 金鑰包（唔留 localStorage；logout/session 過期後再 fetch）。
   // 鎖定時清走記憶體金鑰同 query cache，解鎖後重新由雲端載入。
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || showOnboarding) return;
     if (isLocked) {
       pgpService.clearKey();
       queryClient.clear();
@@ -112,11 +125,11 @@ export const App: React.FC = () => {
       }
       refreshPgp();
     });
-  }, [isAuthenticated, isLocked, queryClient]);
+  }, [isAuthenticated, isLocked, showOnboarding, queryClient]);
 
   // 訂閱 SSE 即時新信通知
   useEffect(() => {
-    if (!isAuthenticated || isLocked) return;
+    if (!isAuthenticated || isLocked || showOnboarding) return;
 
     const disconnect = connectEvents((event) => {
       console.log('[SSE Event]', event);
@@ -134,7 +147,7 @@ export const App: React.FC = () => {
     return () => {
       disconnect();
     };
-  }, [isAuthenticated, isLocked, queryClient]);
+  }, [isAuthenticated, isLocked, showOnboarding, queryClient]);
 
   if (isLoading) {
     return (
@@ -147,8 +160,31 @@ export const App: React.FC = () => {
   if (!isAuthenticated) {
     return <LoginForm />;
   }
+  if (!onboardingChecked) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-slate-900 text-white text-sm">
+        {t('app.loading')}
+      </div>
+    );
+  }
   if (isLocked) {
     return <LockScreen />;
+  }
+  if (showOnboarding) {
+    return (
+      <div className="min-h-[100dvh] w-screen bg-slate-50 dark:bg-slate-950">
+        <React.Suspense fallback={null}>
+          <OnboardingWizard
+            require2FA={onboardingStatus?.require2FA ?? true}
+            requirePGP={onboardingStatus?.requirePGP ?? true}
+            onComplete={() => {
+              setShowOnboarding(false);
+              refreshPgp();
+            }}
+          />
+        </React.Suspense>
+      </div>
+    );
   }
 
   return (
@@ -172,20 +208,6 @@ export const App: React.FC = () => {
       {view === 'mail' && activeAccount && (
         <React.Suspense fallback={null}>
           <Composer key={composerKey} />
-        </React.Suspense>
-      )}
-
-      {/* 首次登入 onboarding 強制完成 2FA + PGP（依 REQUIRE_2FA / REQUIRE_PGP） */}
-      {showOnboarding && (
-        <React.Suspense fallback={null}>
-          <OnboardingWizard
-            require2FA={onboardingStatus?.require2FA ?? true}
-            requirePGP={onboardingStatus?.requirePGP ?? true}
-            onComplete={() => {
-              setShowOnboarding(false);
-              refreshPgp();
-            }}
-          />
         </React.Suspense>
       )}
 

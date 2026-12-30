@@ -5,6 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/johnwmail/e2mail/backend/internal/api/middleware"
 )
 
 func TestSessionCookieAlwaysSecure(t *testing.T) {
@@ -18,7 +20,7 @@ func TestSessionCookieAlwaysSecure(t *testing.T) {
 		t.Fatalf("cookies = %d, want 1", len(cookies))
 	}
 	c := cookies[0]
-	if c.Name != "e2Mail_session" || c.Value != "session-id" {
+	if c.Name != middleware.SessionCookieName || c.Value != "session-id" {
 		t.Fatalf("cookie = %+v", c)
 	}
 	if !c.Secure || !c.HttpOnly || c.SameSite != http.SameSiteLaxMode {
