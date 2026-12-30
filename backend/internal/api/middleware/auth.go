@@ -197,11 +197,12 @@ func pathAccountID(r *http.Request) (string, bool) {
 		return "", false
 	}
 	rest := strings.TrimPrefix(r.URL.Path, prefix)
-	id := strings.SplitN(rest, "/", 2)[0]
-	if id == "" || id == "test" {
+	// 只有精確嘅 static route POST /api/accounts/test 唔係 account ID；
+	// /api/accounts/test/folders 等動態 route 必須照樣驗證。
+	if rest == "" || rest == "test" {
 		return "", false
 	}
-	return id, true
+	return strings.SplitN(rest, "/", 2)[0], true
 }
 
 func sessionHasAccount(sess *session.Session, id string) bool {
