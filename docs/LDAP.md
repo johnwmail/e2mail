@@ -129,7 +129,7 @@ target account ID for multi-account sessions; omit = login-identity account).
 - `backend/internal/ldap/client.go` (new) — `HashSSHA`, `VerifyUserBind(dn,pass)`,
   `ChangeUserPassword(rootDN,rootPW,userDN,new)`; interface-injectable for tests.
 - `backend/internal/api/handler/auth.go` — `ChangePassword` handler.
-- `backend/internal/api/handler/config.go` — expose `ldapEnabled` to SPA.
+- `backend/internal/api/handler/auth2fa.go` — expose `ldapEnabled` in authenticated `/api/2fa/status` response (not public `server-config`).
 - `backend/internal/api/router.go` — register the route.
 - `frontend/src/api/auth.ts` — `changePassword()`.
 - `frontend/src/components/mail/SecurityTab.tsx` — change-password form

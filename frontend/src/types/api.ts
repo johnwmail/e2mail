@@ -159,6 +159,8 @@ export interface TwoFAStatusResponse {
   webauthnEnabled?: boolean;
   /** 目前已註冊嘅 passkey 數量 */
   passkeyCount?: number;
+  /** 伺服器是否啟用 LDAP 變更密碼 */
+  ldapEnabled?: boolean;
 }
 
 export interface WebAuthnCredential {

@@ -67,8 +67,8 @@ if header :contains "From" "noreply" {
 const twoFaEnabled = new URLSearchParams(window.location.search).get('2fa') === 'on';
 
 const routes: Array<[RegExp, unknown]> = [
-  [/\/api\/server-config$/, { ldapEnabled: true, defaults: {} }],
-  [/\/api\/2fa\/status$/, { enabled: twoFaEnabled }],
+  [/\/api\/server-config$/, { fixedServers: true, defaults: {} }],
+  [/\/api\/2fa\/status$/, { enabled: twoFaEnabled, ldapEnabled: true }],
   [
     /\/api\/2fa\/setup$/,
     {

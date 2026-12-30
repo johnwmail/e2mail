@@ -38,13 +38,8 @@ vi.mock('../../api/pgp', () => ({
   pgpService: { clearKey: vi.fn() },
 }));
 
-function stubServerConfig(ldapEnabled: boolean) {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn().mockResolvedValue({
-      json: async () => ({ success: true, data: { ldapEnabled } }),
-    })
-  );
+function stubLdap(ldapEnabled: boolean) {
+  mocks.getStatus.mockResolvedValue({ enabled: false, ldapEnabled });
 }
 
 function mkAccount(over: Partial<Account>): Account {
@@ -87,14 +82,14 @@ describe('SecurityTab change-password section', () => {
   });
 
   it('hides the form when LDAP is not enabled', async () => {
-    stubServerConfig(false);
+    stubLdap(false);
     render(<SecurityTab />);
     await screen.findByText('Two-factor authentication is off');
     expect(screen.queryByText('Change login password')).not.toBeInTheDocument();
   });
 
   it('shows the form and submits via API when enabled', async () => {
-    stubServerConfig(true);
+    stubLdap(true);
     mocks.changePassword.mockResolvedValue({ changed: true });
 
     render(<SecurityTab />);
@@ -112,7 +107,7 @@ describe('SecurityTab change-password section', () => {
   });
 
   it('shows account selector with multiple accounts and submits selected account', async () => {
-    stubServerConfig(true);
+    stubLdap(true);
     setSession(
       [
         mkAccount({ id: 'acc-alice', email: 'alice@test.com', isDefault: true }),
@@ -146,7 +141,7 @@ describe('SecurityTab change-password section', () => {
   });
 
   it('validates confirm mismatch client-side', async () => {
-    stubServerConfig(true);
+    stubLdap(true);
     render(<SecurityTab />);
     await screen.findByText('Change login password');
 
@@ -160,7 +155,7 @@ describe('SecurityTab change-password section', () => {
   });
 
   it('surfaces backend error message', async () => {
-    stubServerConfig(true);
+    stubLdap(true);
     mocks.changePassword.mockRejectedValue(new Error('舊密碼不正確'));
 
     render(<SecurityTab />);
@@ -179,8 +174,7 @@ describe('SecurityTab passkeys section', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useAuthStore.setState({ session: null });
-    stubServerConfig(false);
-    mocks.getStatus.mockResolvedValue({ enabled: false, webauthnEnabled: true, passkeyCount: 0 });
+    mocks.getStatus.mockResolvedValue({ enabled: false, webauthnEnabled: true, passkeyCount: 0, ldapEnabled: false });
     mocks.waList.mockResolvedValue({ credentials: [] });
   });
 

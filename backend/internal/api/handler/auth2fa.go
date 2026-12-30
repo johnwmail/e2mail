@@ -23,6 +23,8 @@ type TwoFAStatusResponse struct {
 	WebAuthnEnabled bool `json:"webauthnEnabled"`
 	// PasskeyCount 目前已註冊嘅 passkey 數量
 	PasskeyCount int `json:"passkeyCount"`
+	// LDAPEnabled 伺服器是否啟用 LDAP 變更密碼（只對已登入用戶披露）
+	LDAPEnabled bool `json:"ldapEnabled"`
 }
 
 // TwoFASetupRequest 自訂 secret（選填，用於沿用舊 2FA）
@@ -80,6 +82,7 @@ func (h *AuthHandler) TwoFAStatus(w http.ResponseWriter, r *http.Request) {
 		Enabled:         twoFA != nil,
 		WebAuthnEnabled: h.webauthnReady(),
 		PasskeyCount:    passkeyCount,
+		LDAPEnabled:     h.cfg != nil && h.cfg.LDAP.Ready(),
 	})
 }
 
