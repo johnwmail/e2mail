@@ -71,8 +71,8 @@ password ──► IMAP bind (proves mail credential) ──► [ pending login 
 ## WebAuthn constraints (must hold for this to work)
 
 - **Secure context**: WebAuthn only runs over **HTTPS** (or `localhost` in dev).
-  A plain-HTTP LAN deployment cannot use passkeys. This matches the existing
-  `COOKIE_SECURE` / CSP assumptions.
+  A plain-HTTP LAN deployment cannot use passkeys. Session cookies are always
+  marked `Secure`; TLS may be terminated by a reverse proxy.
 - **RP ID**: must be a **registrable-domain suffix of the page origin** and must
   match exactly, e.g. origin `https://mail.example.com` → RP ID
   `mail.example.com` (or `example.com`). It cannot be an IP address.

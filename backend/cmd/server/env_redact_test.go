@@ -13,7 +13,7 @@ func TestIsSensitiveEnvKey(t *testing.T) {
 		}
 	}
 
-	normal := []string{"PORT", "DATA_DIR", "MAIL_IMAP_HOST", "SESSION_TTL_HOURS", "COOKIE_SECURE", "REQUIRE_2FA", "HOME"}
+	normal := []string{"PORT", "DATA_DIR", "MAIL_IMAP_HOST", "SESSION_TTL_HOURS", "REQUIRE_2FA", "HOME"}
 	for _, k := range normal {
 		if isSensitiveEnvKey(k) {
 			t.Errorf("%s should NOT be redacted", k)

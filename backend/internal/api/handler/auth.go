@@ -76,16 +76,9 @@ func (h *AuthHandler) webauthnReady() bool {
 	return h.webauthn != nil && h.cfg != nil && h.cfg.WebAuthn.Ready()
 }
 
-// cookieSecure 根據 COOKIE_SECURE 設定決定 Secure flag（預設 true）
-// 若 cfg 為 nil 則 fallback 到 r.TLS 判斷，支援反向代理場景
-func (h *AuthHandler) cookieSecure(r *http.Request) bool {
-	if h.cfg != nil {
-		return h.cfg.CookieSecure
-	}
-	return r.TLS != nil
-}
-
-// setSessionCookie 統一設定 session cookie（TTL 與 Secure 由 env 控制）
+// setSessionCookie 統一設定 session cookie。
+// Secure flag 一律 true：瀏覽器必須經 HTTPS 存取（可直接 TLS，或由 HTTPS
+// reverse proxy 終止 TLS 後以 HTTP 轉發到本 app；Secure 只影響瀏覽器端）。
 func (h *AuthHandler) setSessionCookie(w http.ResponseWriter, r *http.Request, sessionID string) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     "e2Mail_session",
@@ -95,7 +88,7 @@ func (h *AuthHandler) setSessionCookie(w http.ResponseWriter, r *http.Request, s
 		MaxAge:   int(h.sessionTTL.Seconds()),
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Secure:   h.cookieSecure(r),
+		Secure:   true,
 	})
 }
 
@@ -922,7 +915,7 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 		MaxAge:   -1,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Secure:   h.cookieSecure(r),
+		Secure:   true,
 	})
 
 	response.Success(w, map[string]string{"message": "logged out successfully"})

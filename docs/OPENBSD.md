@@ -144,7 +144,6 @@ rc_start() {
 		SESSION_TTL_HOURS=24 \
 		SESSION_MAX_AGE_HOURS=168 \
 		SESSION_SECRET=REPLACE_ME \
-		COOKIE_SECURE=true \
 		HTTP_ALLOWED_HOSTS=mail.example.com \
 		MAIL_SERVER=example.com \
 		MAIL_IMAP_HOST=mail.example.com \
@@ -240,7 +239,8 @@ doas rcctl check relayd
 ```
 
 Set `WEBAUTHN_RP_ORIGINS=https://mail.example.com` (must match the browser
-origin exactly) and keep `COOKIE_SECURE=true`.
+origin exactly). Browsers must access e2Mail over HTTPS; relayd terminates TLS
+and forwards HTTP to the backend.
 
 ## Hardening: unveil(2) + pledge(2) (enabled by default)
 
