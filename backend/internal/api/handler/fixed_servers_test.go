@@ -123,4 +123,9 @@ func TestServerConfigReportsFixedServers(t *testing.T) {
 	if strings.Contains(rec.Body.String(), "loginAllowedDomains") {
 		t.Fatalf("server-config must not expose allowed login domains: %s", rec.Body.String())
 	}
+	for _, field := range []string{"ldapEnabled", "require2fa", "requirePgp"} {
+		if strings.Contains(rec.Body.String(), field) {
+			t.Fatalf("public server-config must not expose %s: %s", field, rec.Body.String())
+		}
+	}
 }

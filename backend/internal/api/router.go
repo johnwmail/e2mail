@@ -62,6 +62,7 @@ func NewRouter(
 		// 需驗證會話之受保護端點
 		api.Group(func(protected chi.Router) {
 			protected.Use(middleware.Auth(store))
+			protected.Use(middleware.RequireAccountAccess)
 			protected.Use(authH.RequireOnboarding)
 
 			// 會話與使用者狀態

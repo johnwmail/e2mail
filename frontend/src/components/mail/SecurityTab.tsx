@@ -33,14 +33,13 @@ interface SecurityTabProps {
 // ChangePasswordSection 經 ldapd 變更登入密碼（僅在伺服器 LDAP_ENABLED 時顯示）。
 // 設計見 docs/LDAP.md：後端驗證舊密碼 → 改 ldapd → re-wrap 本地 DEK，當前 session 不會被登出。
 // 多帳號時可選目標帳號（類似 Sieve 頁）：選非登入主帳號時只改該帳號嘅 IMAP/SMTP 密碼，唔郁 DEK。
-const ChangePasswordSection: React.FC = () => {
+const ChangePasswordSection: React.FC<{ ldapEnabled: boolean }> = ({ ldapEnabled }) => {
   const { t } = useI18n();
   const session = useAuthStore((s) => s.session);
   const accounts = session?.accounts ?? [];
   const loginEmail = (session?.email || '').toLowerCase();
   const isLoginEmail = (email: string) => !!loginEmail && email.toLowerCase() === loginEmail;
 
-  const [enabled, setEnabled] = useState(false);
   const [accountId, setAccountId] = useState('');
   const [oldPw, setOldPw] = useState('');
   const [newPw, setNewPw] = useState('');
@@ -56,14 +55,7 @@ const ChangePasswordSection: React.FC = () => {
     accounts[0];
   const isLoginAccount = selected ? isLoginEmail(selected.email) : true;
 
-  useEffect(() => {
-    fetch('/api/server-config')
-      .then((r) => r.json())
-      .then((data) => setEnabled(!!data?.success && !!data?.data?.ldapEnabled))
-      .catch(() => setEnabled(false));
-  }, []);
-
-  if (!enabled) return null;
+  if (!ldapEnabled) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -525,6 +517,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ sessionEmail }) => {
   const { t } = useI18n();
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<boolean | null>(null);
+  const [ldapEnabled, setLdapEnabled] = useState(false);
   const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // 啟用流程狀態
@@ -550,8 +543,10 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ sessionEmail }) => {
     try {
       const res = await twoFApi.getStatus();
       setStatus(res.enabled);
+      setLdapEnabled(!!res.ldapEnabled);
     } catch {
       setStatus(false);
+      setLdapEnabled(false);
     }
   }, []);
 
@@ -998,7 +993,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ sessionEmail }) => {
 
       <PasskeysSection />
 
-      <ChangePasswordSection />
+      <ChangePasswordSection ldapEnabled={ldapEnabled} />
     </div>
   );
 };

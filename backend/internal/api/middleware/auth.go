@@ -136,7 +136,7 @@ func GetCurrentAccount(ctx context.Context, r *http.Request) (*AuthContext, *sto
 		return nil, nil
 	}
 
-	accountID := resolveAccountID(r, authCtx.Session)
+	accountID, explicit := resolveAccountID(r, authCtx.Session)
 	var selected *storage.Account
 	for i := range authCtx.Session.Accounts {
 		if authCtx.Session.Accounts[i].ID == accountID {
@@ -144,8 +144,8 @@ func GetCurrentAccount(ctx context.Context, r *http.Request) (*AuthContext, *sto
 			break
 		}
 	}
-	if selected == nil && len(authCtx.Session.Accounts) > 0 {
-		// fallback 到 default
+	if selected == nil && !explicit && len(authCtx.Session.Accounts) > 0 {
+		// 只有未指定 account 時才 fallback 到 default；明確指定不存在嘅 ID 回 nil（handler 回 404）
 		for i := range authCtx.Session.Accounts {
 			if authCtx.Session.Accounts[i].IsDefault {
 				selected = &authCtx.Session.Accounts[i]
@@ -157,6 +157,63 @@ func GetCurrentAccount(ctx context.Context, r *http.Request) (*AuthContext, *sto
 		return authCtx, nil
 	}
 	return authCtx, selected
+}
+
+// RequireAccountAccess 確保 query param `account`、header `X-Account` 或
+// /api/accounts/{id}/... 路徑指定嘅帳號屬於目前 session；否則回 404，
+// 避免靜默 fallback 去 default account。
+func RequireAccountAccess(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sess, ok := GetSessionFromContext(r.Context())
+		if !ok || sess == nil {
+			response.Unauthorized(w, "unauthorized")
+			return
+		}
+		if id, explicit := requestedAccountID(r); explicit && !sessionHasAccount(sess, id) {
+			response.NotFound(w, "account not found")
+			return
+		}
+		if id, explicit := pathAccountID(r); explicit && !sessionHasAccount(sess, id) {
+			response.NotFound(w, "account not found")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func requestedAccountID(r *http.Request) (string, bool) {
+	if rid := r.URL.Query().Get("account"); rid != "" {
+		return rid, true
+	}
+	if hid := r.Header.Get("X-Account"); hid != "" {
+		return hid, true
+	}
+	return "", false
+}
+
+func pathAccountID(r *http.Request) (string, bool) {
+	const prefix = "/api/accounts/"
+	if !strings.HasPrefix(r.URL.Path, prefix) {
+		return "", false
+	}
+	rest := strings.TrimPrefix(r.URL.Path, prefix)
+	id := strings.SplitN(rest, "/", 2)[0]
+	if id == "" || id == "test" {
+		return "", false
+	}
+	return id, true
+}
+
+func sessionHasAccount(sess *session.Session, id string) bool {
+	if sess == nil {
+		return false
+	}
+	for i := range sess.Accounts {
+		if sess.Accounts[i].ID == id {
+			return true
+		}
+	}
+	return false
 }
 
 // GetCurrentAccountPassword 取得目前帳號嘅明文密碼
@@ -189,24 +246,25 @@ func extractToken(r *http.Request) string {
 	return ""
 }
 
-// resolveAccountID 從 query param 或 header 解析 account id
-func resolveAccountID(r *http.Request, sess *session.Session) string {
-	if rid := r.URL.Query().Get("account"); rid != "" {
-		return rid
+// resolveAccountID 從 query param、header 或 /api/accounts/{id}/... 路徑解析 account id。
+// explicit=true 代表呼叫者明確指定帳號（唔可以 fallback 去 default）。
+func resolveAccountID(r *http.Request, sess *session.Session) (string, bool) {
+	if rid, ok := requestedAccountID(r); ok {
+		return rid, true
 	}
-	if hid := r.Header.Get("X-Account"); hid != "" {
-		return hid
+	if pid, ok := pathAccountID(r); ok {
+		return pid, true
 	}
 	// 缺省 default
 	if sess != nil {
 		for _, acc := range sess.Accounts {
 			if acc.IsDefault {
-				return acc.ID
+				return acc.ID, false
 			}
 		}
 		if len(sess.Accounts) > 0 {
-			return sess.Accounts[0].ID
+			return sess.Accounts[0].ID, false
 		}
 	}
-	return ""
+	return "", false
 }

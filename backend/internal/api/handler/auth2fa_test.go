@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -226,6 +227,9 @@ func TestTwoFAFullFlow(t *testing.T) {
 	}
 	if st.Enabled {
 		t.Fatal("2FA should start disabled")
+	}
+	if !strings.Contains(string(data), `"ldapEnabled"`) {
+		t.Fatal("2FA status should include authenticated ldapEnabled capability")
 	}
 
 	secret := enable2FA(t, h, ctx)

@@ -17,12 +17,11 @@ func NewServerConfigHandler(cfg *config.ServerConfig) *ServerConfigHandler {
 	return &ServerConfigHandler{cfg: cfg}
 }
 
-// Get 取得伺服器預設 IMAP / SMTP 設定同 onboarding require flags（公開端點）
+// Get 取得登入頁預填所需嘅伺服器設定（公開端點）。
+// 只暴露 fixedServers 同 default IMAP/SMTP hosts；LDAP/onboarding capability
+// 移至已登入後嘅 endpoint。
 func (h *ServerConfigHandler) Get(w http.ResponseWriter, r *http.Request) {
 	resp := map[string]any{
-		"require2fa":   h.cfg.Require2FA,
-		"requirePgp":   h.cfg.RequirePGP,
-		"ldapEnabled":  h.cfg != nil && h.cfg.LDAP.Ready(),
 		"fixedServers": h.cfg != nil && h.cfg.HasFixedServers(),
 		"defaults":     nil,
 	}
