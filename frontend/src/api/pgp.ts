@@ -298,7 +298,7 @@ export const pgpService = {
     };
 
     pgpService.saveKeyPair(keyPair);
-    pgpService.syncKeyringToCloud(keyPair).catch((e) => console.warn('Cloud keyring sync failed:', e));
+    await pgpService.syncKeyringToCloud(keyPair);
     return keyPair;
   },
 
@@ -443,7 +443,7 @@ export const pgpService = {
     };
 
     pgpService.saveKeyPair(keyPair);
-    pgpService.syncKeyringToCloud(keyPair).catch((e) => console.warn('Cloud keyring sync failed:', e));
+    await pgpService.syncKeyringToCloud(keyPair);
     return keyPair;
   },
 

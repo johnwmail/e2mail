@@ -204,7 +204,7 @@ private hosts remain blocked.
 
 ## HTTPS requirement
 
-`e2Mail_session` cookie is always set with `Secure` + `HttpOnly` + `SameSite=Lax`.
+`__Host-e2Mail_session` cookie is always set with `Secure` + `HttpOnly` + `SameSite=Lax`.
 Browsers must access e2Mail over HTTPS; a reverse proxy may terminate TLS and
 forward plain HTTP to the backend over loopback/trusted network.
 

@@ -11,6 +11,9 @@ import (
 	"github.com/johnwmail/e2mail/backend/pkg/response"
 )
 
+// SessionCookieName 使用 __Host- prefix：瀏覽器強制 Secure + Path=/ + host-only。
+const SessionCookieName = "__Host-e2Mail_session"
+
 type contextKey string
 
 const (
@@ -179,7 +182,7 @@ func extractToken(r *http.Request) string {
 	}
 
 	// 3. Cookie（SSE／附件下載用；唔再接受 ?token= 以免入 Referer／proxy log）
-	if cookie, err := r.Cookie("e2Mail_session"); err == nil && cookie.Value != "" {
+	if cookie, err := r.Cookie(SessionCookieName); err == nil && cookie.Value != "" {
 		return strings.TrimSpace(cookie.Value)
 	}
 
