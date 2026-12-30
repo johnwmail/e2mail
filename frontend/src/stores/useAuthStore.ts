@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { authApi } from '../api/auth';
 import { webauthnApi } from '../api/2fa';
 import { pgpService } from '../api/pgp';
+import { clearAllDrafts } from '../utils/draftStorage';
 import { LoginRequest, LoginResponse, Session } from '../types/api';
 
 export interface LoginResult {
@@ -62,8 +63,9 @@ export const useAuthStore = create<AuthState>((set) => {
       } catch {
         // 忽略登出網路錯誤
       }
-      // logout 同時清除 in-memory PGP key（唔留 localStorage），下次登入重新自 server fetch
+      // logout 同時清除 in-memory PGP key 同所有帳號草稿（唔留敏感內容俾下一位使用者）
       pgpService.clearKey();
+      clearAllDrafts();
       set({
         session: null,
         isAuthenticated: false,

@@ -19,13 +19,13 @@ import { pgpService } from '../../api/pgp';
 import { useQuery } from '@tanstack/react-query';
 import { useI18n } from '../../i18n';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
-
-const LOCAL_DRAFT_KEY = 'e2Mail_composer_local';
+import { clearDraft, loadDraft, saveDraft } from '../../utils/draftStorage';
 
 export const Composer: React.FC = () => {
   const { t } = useI18n();
   const { isComposerOpen, composerDraft, closeComposer } = useMailStore();
   const activeAccount = useActiveAccount();
+  const draftAccountId = activeAccount?.id;
 
   const [to, setTo] = useState(composerDraft?.to?.join(', ') || '');
   const [cc, setCc] = useState(composerDraft?.cc?.join(', ') || '');
@@ -117,22 +117,19 @@ export const Composer: React.FC = () => {
     const d = composerDraft;
     const incomingEmpty = !(d.to?.length || d.cc?.length || d.bcc?.length || d.subject || d.textBody);
     if (incomingEmpty) {
-      try {
-        const raw = localStorage.getItem(LOCAL_DRAFT_KEY);
-        if (raw) {
-          const saved = JSON.parse(raw) as { to?: string; cc?: string; bcc?: string; subject?: string; body?: string };
-          setTo(saved.to || '');
-          setCc(saved.cc || '');
-          setBcc(saved.bcc || '');
-          setShowCc(!!saved.cc);
-          setShowBcc(!!saved.bcc);
-          setSubject(saved.subject || '');
-          setBody(saved.body || '');
-          setAttachments([]);
-          setError(null);
-          return;
-        }
-      } catch { /* ignore */ }
+      const saved = loadDraft(draftAccountId);
+      if (saved) {
+        setTo(saved.to || '');
+        setCc(saved.cc || '');
+        setBcc(saved.bcc || '');
+        setShowCc(!!saved.cc);
+        setShowBcc(!!saved.bcc);
+        setSubject(saved.subject || '');
+        setBody(saved.body || '');
+        setAttachments([]);
+        setError(null);
+        return;
+      }
     }
     setTo(d.to?.join(', ') || '');
     setCc(d.cc?.join(', ') || '');
@@ -144,20 +141,15 @@ export const Composer: React.FC = () => {
     setAttachments([]);
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isComposerOpen, composerDraft]);
+  }, [isComposerOpen, composerDraft, draftAccountId]);
 
   useEffect(() => {
     if (!isComposerOpen) return;
     const id = window.setTimeout(() => {
-      try {
-        localStorage.setItem(
-          LOCAL_DRAFT_KEY,
-          JSON.stringify({ to, cc, bcc, subject, body })
-        );
-      } catch { /* ignore */ }
+      saveDraft(draftAccountId, { to, cc, bcc, subject, body });
     }, 800);
     return () => window.clearTimeout(id);
-  }, [isComposerOpen, to, cc, bcc, subject, body]);
+  }, [isComposerOpen, draftAccountId, to, cc, bcc, subject, body]);
 
   if (!isComposerOpen) return null;
 
@@ -180,7 +172,7 @@ export const Composer: React.FC = () => {
     closeComposer();
   };
   const discardAndClose = () => {
-    try { localStorage.removeItem(LOCAL_DRAFT_KEY); } catch { /* ignore */ }
+    clearDraft(draftAccountId);
     setConfirmClose(false);
     closeComposer();
   };
@@ -200,7 +192,7 @@ export const Composer: React.FC = () => {
         references: composerDraft?.references,
         attachments,
       }, activeAccount?.id);
-      try { localStorage.removeItem(LOCAL_DRAFT_KEY); } catch { /* ignore */ }
+      clearDraft(draftAccountId);
       setConfirmClose(false);
       closeComposer();
     } catch (err: any) {
@@ -337,7 +329,7 @@ export const Composer: React.FC = () => {
       }, activeAccount?.id);
 
       setShowSignPassModal(false);
-      try { localStorage.removeItem(LOCAL_DRAFT_KEY); } catch { /* ignore */ }
+      clearDraft(draftAccountId);
       closeComposer();
     } catch (err: any) {
       setError(err.message || t('composer.sendFailed'));

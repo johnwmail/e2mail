@@ -154,6 +154,7 @@ export const en = {
     loadFailed: 'Failed to load: {error}',
     star: 'Star',
     unstar: 'Remove star',
+    markRead: 'Mark as read',
     markUnread: 'Mark unread',
     moveToJunk: 'Move to Junk',
     delete: 'Delete',

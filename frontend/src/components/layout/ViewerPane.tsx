@@ -7,6 +7,7 @@ import {
   Trash2,
   Star,
   Mail,
+  MailCheck,
   Paperclip,
   Download,
   MailOpen,
@@ -361,19 +362,35 @@ export const ViewerPane: React.FC = () => {
               }`}
             />
           </button>
-          <button
-            onClick={() =>
-              flagMutation.mutate({
-                flags: ['\\Seen'],
-                op: 'remove',
-              })
-            }
-            className="p-1.5 text-slate-500 hover:text-blue-600 rounded-lg transition"
-            title={t('viewer.markUnread')}
-            aria-label={t('viewer.markUnread')}
-          >
-            <Mail className="w-4 h-4" />
-          </button>
+          {message.unread ? (
+            <button
+              onClick={() =>
+                flagMutation.mutate({
+                  flags: ['\\Seen'],
+                  op: 'add',
+                })
+              }
+              className="p-1.5 text-slate-500 hover:text-blue-600 rounded-lg transition"
+              title={t('viewer.markRead')}
+              aria-label={t('viewer.markRead')}
+            >
+              <MailCheck className="w-4 h-4" />
+            </button>
+          ) : (
+            <button
+              onClick={() =>
+                flagMutation.mutate({
+                  flags: ['\\Seen'],
+                  op: 'remove',
+                })
+              }
+              className="p-1.5 text-slate-500 hover:text-blue-600 rounded-lg transition"
+              title={t('viewer.markUnread')}
+              aria-label={t('viewer.markUnread')}
+            >
+              <Mail className="w-4 h-4" />
+            </button>
+          )}
           {junkFolder && (
             <button
               onClick={handleMoveToJunk}
@@ -434,19 +451,35 @@ export const ViewerPane: React.FC = () => {
                 }`}
               />
             </button>
-            <button
-              onClick={() =>
-                flagMutation.mutate({
-                  flags: ['\\Seen'],
-                  op: 'remove',
-                })
-              }
-              className="p-1.5 text-slate-500 rounded-lg"
-              title={t('viewer.markUnread')}
-              aria-label={t('viewer.markUnread')}
-            >
-              <Mail className="w-4 h-4" />
-            </button>
+            {message.unread ? (
+              <button
+                onClick={() =>
+                  flagMutation.mutate({
+                    flags: ['\\Seen'],
+                    op: 'add',
+                  })
+                }
+                className="p-1.5 text-slate-500 rounded-lg"
+                title={t('viewer.markRead')}
+                aria-label={t('viewer.markRead')}
+              >
+                <MailCheck className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                onClick={() =>
+                  flagMutation.mutate({
+                    flags: ['\\Seen'],
+                    op: 'remove',
+                  })
+                }
+                className="p-1.5 text-slate-500 rounded-lg"
+                title={t('viewer.markUnread')}
+                aria-label={t('viewer.markUnread')}
+              >
+                <Mail className="w-4 h-4" />
+              </button>
+            )}
             <button
               onClick={() => deleteMutation.mutate(message.uid)}
               className="p-1.5 text-slate-500 hover:text-red-600 rounded-lg"
@@ -466,9 +499,16 @@ export const ViewerPane: React.FC = () => {
           </div>
         </div>
 
-        <h2 className="text-base md:text-xl font-bold text-slate-900 dark:text-white leading-snug break-words">
-          {message.subject || t('viewer.noSubject')}
-        </h2>
+        <div className="flex items-start gap-2 min-w-0">
+          <h2 className="text-base md:text-xl font-bold text-slate-900 dark:text-white leading-snug break-words min-w-0">
+            {message.subject || t('viewer.noSubject')}
+          </h2>
+          {message.unread && (
+            <span className="shrink-0 mt-0.5 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+              {t('mailList.unread')}
+            </span>
+          )}
+        </div>
 
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 min-w-0">
             <div className="flex items-center gap-2.5 min-w-0">

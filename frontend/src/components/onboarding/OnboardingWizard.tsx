@@ -17,6 +17,7 @@ import { refreshPgp } from '../../stores/usePgpStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useMailStore } from '../../stores/useMailStore';
 import { useI18n } from '../../i18n';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 type Step = '2fa' | 'pgp' | 'done';
 
@@ -27,6 +28,7 @@ export const OnboardingWizard: React.FC<{
 }> = ({ require2FA = true, requirePGP = true, onComplete }) => {
   const { t } = useI18n();
   const { session } = useAuthStore();
+  const dialogRef = useDialogA11y<HTMLDivElement>(true, () => {});
   const setView = useMailStore((s) => s.setView);
   const [step, setStep] = useState<Step>(() => {
     if (!require2FA) return requirePGP ? 'pgp' : 'done';
@@ -171,10 +173,17 @@ export const OnboardingWizard: React.FC<{
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm overflow-y-auto">
-      <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[92vh] overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="onboarding-title"
+        tabIndex={-1}
+        className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[92vh] overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+      >
         {/* 頂部 */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
-          <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-base">
+          <div id="onboarding-title" className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-base">
             <Shield className="w-5 h-5 text-blue-600" />
             {t('onboarding.title')}
           </div>

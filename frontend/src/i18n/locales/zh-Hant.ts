@@ -152,6 +152,7 @@ export const zhHant = {
     loadFailed: '載入失敗: {error}',
     star: '星標',
     unstar: '移除星標',
+    markRead: '標為已讀',
     markUnread: '標為未讀',
     moveToJunk: '移到垃圾郵件',
     delete: '刪除',

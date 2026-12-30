@@ -19,6 +19,7 @@ import { accountsApi } from '../../api/accounts';
 import { toast } from '../../stores/useToastStore';
 import { Account, FolderInfo } from '../../types/api';
 import { folderDisplayName, useI18n } from '../../i18n';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 const getFolderIcon = (specialUse?: string, name?: string) => {
   const key = (specialUse || name || '').toLowerCase();
@@ -37,6 +38,7 @@ const FolderManagerModal: React.FC<{
 }> = ({ account, onClose }) => {
   const { t } = useI18n();
   const queryClient = useQueryClient();
+  const dialogRef = useDialogA11y<HTMLDivElement>(true, onClose);
   const [pending, setPending] = React.useState<Record<string, boolean>>({});
 
   const { data: folders, isLoading, refetch, isFetching } = useQuery({
@@ -107,9 +109,16 @@ const FolderManagerModal: React.FC<{
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="folder-manager-title"
+        tabIndex={-1}
+        className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
+      >
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+          <h2 id="folder-manager-title" className="text-sm font-bold text-slate-900 dark:text-white truncate">
             {t('folderManager.accountTitle', { account: account.label || account.email })}
           </h2>
           <button onClick={onClose} className="p-1.5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition" aria-label={t('common.close')}>
