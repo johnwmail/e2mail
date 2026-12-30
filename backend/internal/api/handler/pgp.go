@@ -2,8 +2,11 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
+	"strings"
 
+	"github.com/ProtonMail/go-crypto/openpgp"
 	"github.com/johnwmail/e2mail/backend/internal/api/middleware"
 	"github.com/johnwmail/e2mail/backend/internal/crypto"
 	"github.com/johnwmail/e2mail/backend/internal/storage"
@@ -38,6 +41,10 @@ func (h *PGPHandler) SaveKeyring(w http.ResponseWriter, r *http.Request) {
 
 	if req.EncryptedPrivateKeyArmored == "" || req.PublicKeyArmored == "" {
 		response.BadRequest(w, "publicKeyArmored and encryptedPrivateKeyArmored are required")
+		return
+	}
+	if err := validateKeyring(req.PublicKeyArmored, req.EncryptedPrivateKeyArmored); err != nil {
+		response.BadRequest(w, err.Error())
 		return
 	}
 
@@ -106,4 +113,42 @@ func (h *PGPHandler) DeleteKeyring(w http.ResponseWriter, r *http.Request) {
 	response.Success(w, map[string]string{
 		"message": "cloud keyring deleted successfully",
 	})
+}
+
+// validateKeyring 驗證上傳嘅 OpenPGP armored public/private key 真係可解析而且配對。
+// 防止用戶用任意非空字串滿足 REQUIRE_PGP onboarding gate。
+func validateKeyring(publicArmored, encryptedPrivateArmored string) error {
+	pubEntities, err := openpgp.ReadArmoredKeyRing(strings.NewReader(publicArmored))
+	if err != nil {
+		return errors.New("invalid publicKeyArmored: not a valid armored OpenPGP public key")
+	}
+	var pub *openpgp.Entity
+	for _, e := range pubEntities {
+		if e != nil && e.PrivateKey == nil && e.PrimaryKey != nil {
+			pub = e
+			break
+		}
+	}
+	if pub == nil {
+		return errors.New("invalid publicKeyArmored: no public key found")
+	}
+
+	privEntities, err := openpgp.ReadArmoredKeyRing(strings.NewReader(encryptedPrivateArmored))
+	if err != nil {
+		return errors.New("invalid encryptedPrivateKeyArmored: not a valid armored OpenPGP private key")
+	}
+	var priv *openpgp.Entity
+	for _, e := range privEntities {
+		if e != nil && e.PrivateKey != nil && e.PrimaryKey != nil {
+			priv = e
+			break
+		}
+	}
+	if priv == nil {
+		return errors.New("invalid encryptedPrivateKeyArmored: no private key found")
+	}
+	if pub.PrimaryKey.KeyId != priv.PrimaryKey.KeyId {
+		return errors.New("public and private key do not match")
+	}
+	return nil
 }

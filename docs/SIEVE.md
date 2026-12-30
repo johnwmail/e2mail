@@ -98,7 +98,7 @@ MAIL_SIEVE_USE_TLS (預設 true)
 MAIL_SIEVE_ALLOW_INSECURE_TLS (預設 false)
 ```
 
-補 `.env.example`, `docker-compose.yml` 模板，`GET /api/server-config` 一併暴露給前端預填。
+補 `.env.example`, `docker-compose.yml` 模板，Sieve 設定只由帳號表單使用，唔會經公開 `/api/server-config` 暴露。
 
 ### 4.3 ManageSieve 客戶端 `backend/internal/sieve/client.go`（新建）
 

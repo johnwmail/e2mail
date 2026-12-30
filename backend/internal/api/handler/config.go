@@ -26,16 +26,13 @@ func (h *ServerConfigHandler) Get(w http.ResponseWriter, r *http.Request) {
 		"defaults":     nil,
 	}
 	if h.cfg != nil && h.cfg.HasDefaults() {
+		// 只暴露登入表單實際用嘅欄位；Sieve 等設定唔應該公開。
 		resp["defaults"] = map[string]any{
-			"imapHost":              h.cfg.DefaultIMAPHost,
-			"imapPort":              h.cfg.DefaultIMAPPort,
-			"smtpHost":              h.cfg.DefaultSMTPHost,
-			"smtpPort":              h.cfg.DefaultSMTPPort,
-			"allowInsecureTls":      h.cfg.DefaultAllowInsecureTLS,
-			"sieveHost":             h.cfg.DefaultSieveHost,
-			"sievePort":             h.cfg.DefaultSievePort,
-			"sieveUseTls":           h.cfg.DefaultSieveUseTLS,
-			"sieveAllowInsecureTls": h.cfg.DefaultSieveAllowInsecureTLS,
+			"imapHost":         h.cfg.DefaultIMAPHost,
+			"imapPort":         h.cfg.DefaultIMAPPort,
+			"smtpHost":         h.cfg.DefaultSMTPHost,
+			"smtpPort":         h.cfg.DefaultSMTPPort,
+			"allowInsecureTls": h.cfg.DefaultAllowInsecureTLS,
 		}
 	}
 	response.Success(w, resp)
