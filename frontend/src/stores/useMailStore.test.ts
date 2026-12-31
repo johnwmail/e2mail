@@ -58,6 +58,19 @@ describe('useMailStore', () => {
     expect(s.selectedUID).toBeNull();
   });
 
+  it('setSearchScope updates scope and clearSearch resets it to all', () => {
+    useMailStore.getState().setSearchScope('subject');
+    expect(useMailStore.getState().searchScope).toBe('subject');
+
+    useMailStore.getState().setSearchInput('Int');
+    useMailStore.getState().clearSearch();
+
+    const s = useMailStore.getState();
+    expect(s.searchScope).toBe('all');
+    expect(s.searchInput).toBe('');
+    expect(s.searchQuery).toBe('');
+  });
+
   it('openComposer stores draft, closeComposer clears it', () => {
     useMailStore.getState().openComposer({ subject: 'Hi' });
 

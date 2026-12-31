@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { OutgoingMessage } from '../types/api';
+import { SearchScope } from '../utils/searchQuery';
 
 export type SettingsSection = 'security' | 'pgp' | 'accounts' | 'sieve' | 'contacts' | 'appearance';
 export type ThemePreference = 'light' | 'dark' | 'system';
@@ -11,6 +12,7 @@ interface MailState {
   selectedFolder: string | null;
   searchQuery: string;
   searchInput: string;
+  searchScope: SearchScope;
   unreadView: boolean;
   page: number;
   limit: number;
@@ -30,6 +32,7 @@ interface MailState {
   setSelectedFolder: (folder: string | null) => void;
   setSearchQuery: (q: string) => void;
   setSearchInput: (input: string) => void;
+  setSearchScope: (scope: SearchScope) => void;
   clearSearch: () => void;
   setUnreadView: (flag: boolean) => void;
   setPage: (page: number) => void;
@@ -52,6 +55,7 @@ export const useMailStore = create<MailState>((set) => ({
   selectedFolder: null,
   searchQuery: '',
   searchInput: '',
+  searchScope: 'all',
   unreadView: false,
   page: 1,
   limit: 50,
@@ -83,8 +87,10 @@ export const useMailStore = create<MailState>((set) => ({
 
   setSearchInput: (input) => set({ searchInput: input }),
 
+  setSearchScope: (scope) => set({ searchScope: scope }),
+
   clearSearch: () =>
-    set({ searchInput: '', searchQuery: '', page: 1, selectedUID: null, selectedFolder: null }),
+    set({ searchInput: '', searchQuery: '', searchScope: 'all', page: 1, selectedUID: null, selectedFolder: null }),
 
   setUnreadView: (flag) => set({ unreadView: flag, page: 1, selectedUID: null, selectedFolder: null, view: 'mail' }),
 

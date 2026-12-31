@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Mail, Search, LogOut, PenSquare, X, Menu, MessagesSquare, Lock } from 'lucide-react';
+import { Mail, Search, LogOut, PenSquare, X, Menu, MessagesSquare, Lock, Check } from 'lucide-react';
 import { useQueries } from '@tanstack/react-query';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useMailStore } from '../../stores/useMailStore';
@@ -7,11 +7,12 @@ import { useActiveAccount } from '../../hooks/useActiveAccount';
 import { mailApi } from '../../api/mail';
 import { FolderInfo } from '../../types/api';
 import { folderDisplayName, useI18n } from '../../i18n';
+import { buildSearchQuery, SearchScope } from '../../utils/searchQuery';
 
 export const Header: React.FC = () => {
   const { t } = useI18n();
   const { session, logout, lock } = useAuthStore();
-  const { searchQuery, searchInput, setSearchQuery, setSearchInput, clearSearch, openComposer, toggleSidebar, selectedUID, setSelectedUID, currentFolder, setCurrentFolder, setActiveAccountId, unreadView, setUnreadView, listMode, setListMode, setView } = useMailStore();
+  const { searchQuery, searchInput, searchScope, setSearchQuery, setSearchInput, setSearchScope, clearSearch, openComposer, toggleSidebar, selectedUID, setSelectedUID, currentFolder, setCurrentFolder, setActiveAccountId, unreadView, setUnreadView, listMode, setListMode, setView } = useMailStore();
   const goHome = () => {
     clearSearch();
     setSelectedUID(null);
@@ -21,7 +22,7 @@ export const Header: React.FC = () => {
   };
   const activeAccount = useActiveAccount();
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [searchMenuOpen, setSearchMenuOpen] = useState(false);
 
   // 點擊未讀 badge → 切去該帳號嘅動態未讀虛擬列表（純 App 前端合併）
   const openUnread = () => {
@@ -31,32 +32,64 @@ export const Header: React.FC = () => {
     setUnreadView(true);
   };
 
+  const searchScopeOptions: { value: SearchScope; label: string; op: string }[] = [
+    { value: 'all', label: t('header.searchScopeAll'), op: '' },
+    { value: 'subject', label: t('header.searchScopeSubject'), op: 'subject:' },
+    { value: 'from', label: t('header.searchScopeFrom'), op: 'from:' },
+    { value: 'to', label: t('header.searchScopeTo'), op: 'to:' },
+    { value: 'body', label: t('header.searchScopeBody'), op: 'body:' },
+    { value: 'unread', label: t('header.searchScopeUnread'), op: 'is:unread' },
+    { value: 'read', label: t('header.searchScopeRead'), op: 'is:read' },
+    { value: 'starred', label: t('header.searchScopeStarred'), op: 'is:starred' },
+    { value: 'attachment', label: t('header.searchScopeAttachment'), op: 'has:attachment' },
+  ];
+  const activeScopeOp = searchScopeOptions.find((o) => o.value === searchScope)?.op ?? '';
+  const effectiveSearchQuery = buildSearchQuery(searchInput, searchScope);
+
   // Debounce：停低輸入 800ms 之後先 commit 落 searchQuery 觸發後台全文搜尋。
   // 每次打字都 reset，所以快速／連住打都只會 send 一次。Enter 仍可即時提交。
   useEffect(() => {
-    const q = searchInput.trim();
-    if (q === searchQuery) return;
-    const t = setTimeout(() => setSearchQuery(q), 800);
+    if (effectiveSearchQuery === searchQuery) return;
+    const t = setTimeout(() => setSearchQuery(effectiveSearchQuery), 800);
     return () => clearTimeout(t);
-  }, [searchInput, searchQuery, setSearchQuery]);
+  }, [effectiveSearchQuery, searchQuery, setSearchQuery]);
 
-  // Gmail 風格搜尋運算符（點擊加入輸入欄）
-  const searchOperators = [
-    'from:',
-    'to:',
-    'subject:',
-    'body:',
-    'is:unread',
-    'is:read',
-    'is:starred',
-    'has:attachment',
-    'after:2024-01-01',
-    'before:2024-12-31',
-  ];
-  const showSearchHint = isSearchFocused && (searchInput.trim() !== '' || searchInput.includes(':'));
-  const appendSearchOperator = (op: string) => {
-    setSearchInput((searchInput.trim() ? searchInput.trim() + ' ' : '') + op);
+  const handleScopeChange = (scope: SearchScope) => {
+    setSearchScope(scope);
+    // Operator 一改即刻用新 scope 搜尋，唔使等 debounce。
+    setSearchQuery(buildSearchQuery(searchInput, scope));
+    setSearchMenuOpen(false);
   };
+
+  const renderOperatorMenu = () => (
+    <div
+      role="menu"
+      aria-label={t('header.searchScope')}
+      className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg p-1.5 max-h-72 overflow-y-auto text-left"
+    >
+      <p className="px-2 py-1 text-[11px] text-slate-500">{t('header.searchScope')}</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-0.5">
+        {searchScopeOptions.map((opt) => (
+          <button
+            key={opt.value}
+            type="button"
+            role="menuitemradio"
+            aria-checked={searchScope === opt.value}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleScopeChange(opt.value)}
+            className={`flex items-center justify-between gap-2 px-2 py-2 min-h-10 rounded-lg text-xs text-left transition ${
+              searchScope === opt.value
+                ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold'
+                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <span className="truncate">{opt.label}</span>
+            {searchScope === opt.value && <Check className="w-3.5 h-3.5 shrink-0" />}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   // 頂層合計：所有帳號嘅頂層 folder 未讀總和，不包括垃圾桶及 Virtual
   const accounts = session?.accounts ?? [];
@@ -83,7 +116,7 @@ export const Header: React.FC = () => {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSearchQuery(searchInput.trim());
+    setSearchQuery(buildSearchQuery(searchInput, searchScope));
     setIsMobileSearchOpen(false);
   };
 
@@ -103,26 +136,48 @@ export const Header: React.FC = () => {
         {/* 行動端全螢幕搜尋列 */}
         {isMobileSearchOpen ? (
           <div className="absolute inset-0 bg-white dark:bg-slate-900 px-3 flex items-center gap-2 z-40 safe-top">
-            <form onSubmit={handleSearchSubmit} className="flex-1 relative">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                autoFocus
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={t('header.searchPlaceholderMobile')}
-                className="w-full pl-9 pr-8 py-1.5 text-sm bg-slate-100 dark:bg-slate-800 border-0 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              {searchInput && (
-                <button
-                  type="button"
-                  onClick={handleClearSearch}
-                  className="absolute right-2.5 top-2.5 text-slate-500 hover:text-slate-600"
-                  aria-label={t('mailList.clearSearch')}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
+            <form onSubmit={handleSearchSubmit} className="relative flex-1 min-w-0">
+              <div className="flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg focus-within:ring-2 focus-within:ring-blue-500">
+                <Search className="w-4 h-4 text-slate-500 ml-3 shrink-0" />
+                {searchScope !== 'all' && (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => handleScopeChange('all')}
+                    title={t('header.searchScope')}
+                    className="ml-2 shrink-0 inline-flex items-center gap-1 max-w-[6.5rem] rounded-md bg-blue-100 dark:bg-blue-950/60 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-blue-700 dark:text-blue-300"
+                  >
+                    <span className="truncate">{activeScopeOp}</span>
+                    <X className="w-2.5 h-2.5 shrink-0" />
+                  </button>
+                )}
+                <div className="relative flex-1 min-w-0">
+                  <input
+                    type="text"
+                    autoFocus
+                    value={searchInput}
+                    onFocus={() => setSearchMenuOpen(true)}
+                    onBlur={() => setSearchMenuOpen(false)}
+                    onChange={(e) => {
+                      setSearchInput(e.target.value);
+                      setSearchMenuOpen(true);
+                    }}
+                    placeholder={t('header.searchPlaceholderMobile')}
+                    className="w-full bg-transparent pl-2 pr-8 py-1.5 text-sm outline-none placeholder-slate-400"
+                  />
+                  {searchInput && (
+                    <button
+                      type="button"
+                      onClick={handleClearSearch}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600"
+                      aria-label={t('mailList.clearSearch')}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+              {searchMenuOpen && renderOperatorMenu()}
             </form>
             <button
               onClick={() => setIsMobileSearchOpen(false)}
@@ -180,46 +235,47 @@ export const Header: React.FC = () => {
             {/* 中間搜尋欄 (Desktop 顯示) */}
             <div className="hidden md:flex flex-1 max-w-xl px-4 relative">
               <form onSubmit={handleSearchSubmit} className="relative w-full">
-                <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  onFocus={() => setIsSearchFocused(true)}
-                  onBlur={() => setIsSearchFocused(false)}
-                  placeholder={t('header.searchPlaceholder')}
-                  className="w-full pl-9 pr-8 py-1.5 text-sm bg-slate-100 dark:bg-slate-800 border-0 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 placeholder-slate-400"
-                />
-                {searchInput && (
-                  <button
-                    type="button"
-                    onClick={handleClearSearch}
-                    className="absolute right-2.5 top-2.5 text-slate-500 hover:text-slate-600"
-                    aria-label={t('mailList.clearSearch')}
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </form>
-
-              {showSearchHint && (
-                <div className="absolute left-0 right-0 top-full mt-2 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg p-2.5 text-left">
-                  <p className="text-xs text-slate-500 mb-1.5 px-1">{t('header.searchOperators')}</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {searchOperators.map((op) => (
+                <div className="flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg focus-within:ring-2 focus-within:ring-blue-500">
+                  <Search className="w-4 h-4 text-slate-500 ml-3 shrink-0" />
+                  {searchScope !== 'all' && (
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleScopeChange('all')}
+                      title={t('header.searchScope')}
+                      className="ml-2 shrink-0 inline-flex items-center gap-1 max-w-[8rem] rounded-md bg-blue-100 dark:bg-blue-950/60 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-blue-700 dark:text-blue-300"
+                    >
+                      <span className="truncate">{activeScopeOp}</span>
+                      <X className="w-2.5 h-2.5 shrink-0" />
+                    </button>
+                  )}
+                  <div className="relative flex-1 min-w-0">
+                    <input
+                      type="text"
+                      value={searchInput}
+                      onFocus={() => setSearchMenuOpen(true)}
+                      onBlur={() => setSearchMenuOpen(false)}
+                      onChange={(e) => {
+                        setSearchInput(e.target.value);
+                        setSearchMenuOpen(true);
+                      }}
+                      placeholder={t('header.searchPlaceholder')}
+                      className="w-full bg-transparent pl-2 pr-8 py-1.5 text-sm outline-none placeholder-slate-400"
+                    />
+                    {searchInput && (
                       <button
-                        key={op}
                         type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => appendSearchOperator(op)}
-                        className="px-2 py-1 text-xs font-mono rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 transition"
+                        onClick={handleClearSearch}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600"
+                        aria-label={t('mailList.clearSearch')}
                       >
-                        {op}
+                        <X className="w-3.5 h-3.5" />
                       </button>
-                    ))}
+                    )}
                   </div>
                 </div>
-              )}
+                {searchMenuOpen && renderOperatorMenu()}
+              </form>
             </div>
 
             {/* 右側操作按鈕 */}
