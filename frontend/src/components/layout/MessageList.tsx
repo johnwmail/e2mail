@@ -23,6 +23,7 @@ import { useMailStore } from '../../stores/useMailStore';
 import { useActiveAccount } from '../../hooks/useActiveAccount';
 import { MessageSummary, FolderInfo, ThreadSummary, EmailAddress } from '../../types/api';
 import { folderDisplayName, formatShortDate, useI18n } from '../../i18n';
+import { buildSearchQuery } from '../../utils/searchQuery';
 
 const ContactMiniAvatar: React.FC<{ contact: any }> = ({ contact }) => {
   const [url, setUrl] = useState<string | null>(null);
@@ -312,6 +313,7 @@ export const MessageList: React.FC = () => {
     setSelectedFolder,
     searchQuery,
     searchInput,
+    searchScope,
     clearSearch,
     page,
     setPage,
@@ -846,7 +848,7 @@ export const MessageList: React.FC = () => {
 
   // 即時本機過濾：資料未「完全對應個草稿」時（searchInput 未 commit 成 searchQuery 或緊 fetching），
   // 對已載入嘅 list 用 searchInput 即刻縮窄；一旦伺服器返到權威結果就停用，避免「body-only match」被誤刪。
-  const inputTrim = searchInput.trim();
+  const inputTrim = buildSearchQuery(searchInput, searchScope);
   const isFreshForInput = inputTrim === searchQuery && !isFetching;
   // 未讀列表係 App 前端合併好嘅（server 唔理 q），所以只要有字就永遠本機過濾；
   // 正常列表先至用「權威結果就停用」嚟避免 body-only match 被誤刪。
@@ -1062,11 +1064,11 @@ export const MessageList: React.FC = () => {
       </div>
 
       {/* 搜尋結果提示列（進行搜尋時顯示；即時預覽階段都顯示） */}
-      {(searchQuery || searchInput.trim()) && (
+      {(searchQuery || inputTrim) && (
         <div className="px-3.5 py-2 border-b border-blue-100 dark:border-blue-900/40 bg-blue-50/60 dark:bg-blue-950/30 flex items-center gap-2 shrink-0 text-xs text-blue-800 dark:text-blue-200">
           <Search className="w-3.5 h-3.5 shrink-0" />
           <span className="truncate flex-1 min-w-0">
-             {t('mailList.searchResults', { query: searchInput.trim() || searchQuery, count: resultCount })}
+             {t('mailList.searchResults', { query: inputTrim || searchQuery, count: resultCount })}
           </span>
           <button
             onClick={() => clearSearch()}
@@ -1103,7 +1105,7 @@ export const MessageList: React.FC = () => {
           displayThreads.length === 0 ? (
             <div className="p-12 text-center text-slate-500 flex flex-col items-center">
               <MessagesSquare className="w-12 h-12 stroke-1 mb-2 text-slate-300 dark:text-slate-700" />
-              <p className="text-xs">{searchInput.trim() ? t('mailList.noMatchingThreads') : t('mailList.noThreads')}</p>
+              <p className="text-xs">{inputTrim ? t('mailList.noMatchingThreads') : t('mailList.noThreads')}</p>
             </div>
           ) : (
             displayThreads.map((thread) => {
@@ -1203,7 +1205,7 @@ export const MessageList: React.FC = () => {
           <div className="p-12 text-center text-slate-500 flex flex-col items-center">
             <Inbox className="w-12 h-12 stroke-1 mb-2 text-slate-300 dark:text-slate-700" />
             <p className="text-xs">
-              {searchInput.trim()
+              {inputTrim
                 ? t('mailList.noMatchingMessages')
                 : isUnreadView
                   ? t('mailList.noUnread')
