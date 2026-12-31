@@ -639,3 +639,65 @@ func assembleThreads(groups map[uint32][]*threadNode) []ThreadSummary {
 func InvalidateThreadIndex(owner, host, username, folder string) {
 	threadIndexStore.Delete(threadCacheKey(owner, host, username, folder))
 }
+
+// UpdateThreadFlags 喺 SetFlags 成功後即時更新已快取嘅 thread index flags。
+// 避免 thread index 因 count/uidNext 不變而 continue reuse 舊 Unread/Starred，
+// 令 UI 打開郵件後仍然顯示未讀，直至 60 秒 TTL 重建。
+func UpdateThreadFlags(owner, host, username, folder string, uids []uint32, flags []string, op string) {
+	if len(uids) == 0 || len(flags) == 0 {
+		return
+	}
+	key := threadCacheKey(owner, host, username, folder)
+	iface, ok := threadIndexStore.Load(key)
+	if !ok {
+		return
+	}
+	entry, ok := iface.(*threadEntry)
+	if !ok || entry == nil {
+		return
+	}
+	entry.mu.Lock()
+	defer entry.mu.Unlock()
+	if entry.index == nil {
+		return
+	}
+
+	hasSeen, hasFlagged := false, false
+	for _, f := range flags {
+		switch {
+		case strings.EqualFold(f, string(imap.FlagSeen)):
+			hasSeen = true
+		case strings.EqualFold(f, string(imap.FlagFlagged)):
+			hasFlagged = true
+		}
+	}
+
+	apply := func(current, flagPresent bool) bool {
+		switch strings.ToLower(strings.TrimSpace(op)) {
+		case "add":
+			if flagPresent {
+				return true
+			}
+		case "remove":
+			if flagPresent {
+				return false
+			}
+		case "set":
+			return flagPresent
+		}
+		return current
+	}
+
+	for _, uid := range uids {
+		node := entry.index.byUID[uid]
+		if node == nil {
+			continue
+		}
+		if hasSeen || op == "set" {
+			node.summary.Unread = !apply(!node.summary.Unread, hasSeen)
+		}
+		if hasFlagged || op == "set" {
+			node.summary.Starred = apply(node.summary.Starred, hasFlagged)
+		}
+	}
+}

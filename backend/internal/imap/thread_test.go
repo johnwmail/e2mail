@@ -108,3 +108,45 @@ func TestGroupThreadsInReplyTo(t *testing.T) {
 		t.Fatalf("InReplyTo link failed: %v", root)
 	}
 }
+
+func TestUpdateThreadFlagsUpdatesCachedIndex(t *testing.T) {
+	const owner, host, username, folder = "owner@example.com", "imap.example.com", "owner@example.com", "INBOX"
+	key := threadCacheKey(owner, host, username, folder)
+	entry := &threadEntry{index: &threadIndex{
+		byUID: map[uint32]*threadNode{
+			10: {uid: 10, summary: MessageSummary{UID: 10, Unread: true}},
+			11: {uid: 11, summary: MessageSummary{UID: 11, Unread: false, Starred: true}},
+		},
+	}}
+	threadIndexStore.Store(key, entry)
+	t.Cleanup(func() { threadIndexStore.Delete(key) })
+
+	UpdateThreadFlags(owner, host, username, folder, []uint32{10}, []string{`\Seen`}, "add")
+	if entry.index.byUID[10].summary.Unread {
+		t.Fatal("UID 10 should become read after \\Seen add")
+	}
+
+	UpdateThreadFlags(owner, host, username, folder, []uint32{10}, []string{`\Seen`}, "remove")
+	if !entry.index.byUID[10].summary.Unread {
+		t.Fatal("UID 10 should become unread after \\Seen remove")
+	}
+
+	UpdateThreadFlags(owner, host, username, folder, []uint32{11}, []string{`\Seen`}, "add")
+	if entry.index.byUID[11].summary.Unread || !entry.index.byUID[11].summary.Starred {
+		t.Fatal("UID 11 flags changed incorrectly after \\Seen add")
+	}
+
+	UpdateThreadFlags(owner, host, username, folder, []uint32{11}, []string{`\Flagged`}, "remove")
+	if entry.index.byUID[11].summary.Starred {
+		t.Fatal("UID 11 should become unstarred after \\Flagged remove")
+	}
+
+	UpdateThreadFlags(owner, host, username, folder, []uint32{10}, []string{`\Seen`}, "set")
+	if entry.index.byUID[10].summary.Unread {
+		t.Fatal("UID 10 should become read after \\Seen set")
+	}
+	UpdateThreadFlags(owner, host, username, folder, []uint32{10}, nil, "add")
+	if entry.index.byUID[10].summary.Unread {
+		t.Fatal("no-op flags update must keep unread false")
+	}
+}
