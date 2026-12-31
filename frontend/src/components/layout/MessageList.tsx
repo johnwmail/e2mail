@@ -57,6 +57,7 @@ interface ThreadRowProps {
   onToggleSelect: (uids: number[], checked: boolean) => void;
   activeUID: number | null;
   onOpen: (msg: MessageSummary) => void;
+  onOpenThread: (msg: MessageSummary) => void;
 }
 
 const formatDateShort = (dateStr: string) => {
@@ -70,7 +71,7 @@ const formatDateShort = (dateStr: string) => {
 };
 
 const ThreadRow: React.FC<ThreadRowProps> = ({
-  thread, contactMap, expanded, onToggle, selectedUIDs, onToggleSelect, activeUID, onOpen,
+  thread, contactMap, expanded, onToggle, selectedUIDs, onToggleSelect, activeUID, onOpen, onOpenThread,
 }) => {
   const { t } = useI18n();
   const memberUIDs = thread.messages.map((m) => m.uid);
@@ -101,12 +102,12 @@ const ThreadRow: React.FC<ThreadRowProps> = ({
               ? 'bg-blue-100/40 dark:bg-blue-900/30 border-l-4 border-blue-400'
               : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
         }`}
-        onClick={() => onOpen(newest)}
+        onClick={() => onOpenThread(newest)}
         onKeyDown={(e) => {
           if (e.target !== e.currentTarget) return;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            onOpen(newest);
+            onOpenThread(newest);
           }
         }}
       >
@@ -554,6 +555,7 @@ export const MessageList: React.FC = () => {
     mutationFn: ({ uids, flags, op }: { uids: number[]; flags: string[]; op: 'add' | 'remove' }) =>
       Promise.all(groupUidsByFolder(uids).map((g) => mailApi.setFlags(g.folder, g.uids, flags, op, accountId))),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['message', accountId] });
       queryClient.invalidateQueries({ queryKey: ['messages', accountId, currentFolder] });
       queryClient.invalidateQueries({ queryKey: ['unread-aggregate', accountId] });
       queryClient.invalidateQueries({ queryKey: ['folders', accountId] });
@@ -564,6 +566,14 @@ export const MessageList: React.FC = () => {
   const markAsRead = (msg: MessageSummary) => {
     if (!msg.unread) return;
     flagMutation.mutate({ uids: [msg.uid], flags: ['\\Seen'], op: 'add' });
+  };
+
+  // Thread 列：打開整個對話時將入面所有未讀 member 一齊標記已讀，
+  // 避免最新一封已讀但舊 member 未讀時 thread 永遠仲有藍點。
+  const markThreadAsRead = (thread: ThreadSummary) => {
+    const unreadUIDs = thread.messages.filter((m) => m.unread).map((m) => m.uid);
+    if (unreadUIDs.length === 0) return;
+    flagMutation.mutate({ uids: unreadUIDs, flags: ['\\Seen'], op: 'add' });
   };
 
   // 由清單移除（刪除/搬走）某些 uid 後，若而家揀中嘅被封移除，自動揀下一封，唔留空白 viewer
@@ -1165,6 +1175,15 @@ export const MessageList: React.FC = () => {
                       selectedUIDs={selectedUIDs}
                       onToggleSelect={toggleThreadSelect}
                       activeUID={selectedUID}
+                      onOpenThread={(msg) => {
+                        if (swipedThreadId !== null) {
+                          clearThreadSwipe();
+                          return;
+                        }
+                        setSelectedFolder(null);
+                        setSelectedUID(msg.uid);
+                        markThreadAsRead(thread);
+                      }}
                       onOpen={(msg) => {
                         if (swipedThreadId !== null) {
                           clearThreadSwipe();

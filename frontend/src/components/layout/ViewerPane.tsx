@@ -162,6 +162,7 @@ export const ViewerPane: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['message', accountId, detailFolder, selectedUID] });
       queryClient.invalidateQueries({ queryKey: ['messages', accountId, detailFolder] });
       queryClient.invalidateQueries({ queryKey: ['unread-aggregate', accountId] });
+      queryClient.invalidateQueries({ queryKey: ['folders', accountId] });
     },
   });
 
