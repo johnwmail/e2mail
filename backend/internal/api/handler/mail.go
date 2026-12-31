@@ -429,7 +429,7 @@ func (h *MailHandler) SetFlags(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	client, release, _, _, err := h.acquireClient(r.Context(), r)
+	client, release, authCtx, acc, err := h.acquireClient(r.Context(), r)
 	if err != nil {
 		respondInternalError(w, "failed to get IMAP connection", err)
 		return
@@ -439,6 +439,9 @@ func (h *MailHandler) SetFlags(w http.ResponseWriter, r *http.Request) {
 	if err := client.SetFlags(r.Context(), req.Folder, req.UIDs, req.Flags, req.Op); err != nil {
 		respondInternalError(w, "failed to update flags", err)
 		return
+	}
+	if authCtx != nil && authCtx.Session != nil && acc != nil {
+		imapinternal.UpdateThreadFlags(authCtx.Session.Email, acc.IMAPHost, acc.Username, req.Folder, req.UIDs, req.Flags, req.Op)
 	}
 
 	response.Success(w, map[string]string{"message": "flags updated successfully"})
