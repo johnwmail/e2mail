@@ -608,7 +608,7 @@ func (c *Client) FetchMessageDetail(ctx context.Context, folder string, uid uint
 	var uidSet imap.UIDSet
 	uidSet.AddNum(imap.UID(uid))
 
-	var bodySection imap.FetchItemBodySection
+	bodySection := imap.FetchItemBodySection{Peek: true} // BODY.PEEK[]：預覽／讀取唔可以改 \Seen
 	fetchOpts := &imap.FetchOptions{
 		UID:          true,
 		Flags:        true,
@@ -734,7 +734,7 @@ func (c *Client) FetchRawMessage(ctx context.Context, folder string, uid uint32)
 	var uidSet imap.UIDSet
 	uidSet.AddNum(imap.UID(uid))
 
-	var bodySection imap.FetchItemBodySection
+	bodySection := imap.FetchItemBodySection{Peek: true} // BODY.PEEK[]：raw 檢視唔可以改 \Seen
 	fetchOpts := &imap.FetchOptions{
 		BodySection: []*imap.FetchItemBodySection{&bodySection},
 	}
