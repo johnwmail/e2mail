@@ -241,4 +241,60 @@ describe('MessageList unread handling', () => {
       )
     );
   });
+
+  it('thread mode: clicking a thread marks all unread members read when newest is already read', async () => {
+    const newestRead = {
+      ...listResult.messages[1],
+      uid: 302,
+      messageId: '<newest@example.com>',
+      subject: 'Re: Thread subject',
+      date: new Date().toISOString(),
+      unread: false,
+      flags: ['\\Seen'],
+    };
+    const olderUnread = {
+      ...listResult.messages[0],
+      uid: 301,
+      messageId: '<older@example.com>',
+      subject: 'Thread subject',
+      date: new Date(Date.now() - 60_000).toISOString(),
+      unread: true,
+      flags: [],
+    };
+    mailMocks.getMessages.mockResolvedValue({
+      ...listResult,
+      mode: 'threads',
+      messages: [],
+      threads: [
+        {
+          threadId: 'thread-2',
+          subject: 'Thread subject',
+          date: newestRead.date,
+          senders: ['alice@example.com'],
+          messageCount: 2,
+          unreadCount: 1,
+          starred: false,
+          hasAttachment: false,
+          messages: [newestRead, olderUnread],
+        },
+      ],
+    });
+    useMailStore.setState({ listMode: 'threads' });
+
+    renderList();
+    await waitFor(() => expect(useMailStore.getState().selectedUID).toBe(302));
+    expect(mailMocks.setFlags).not.toHaveBeenCalled();
+
+    fireEvent.click(await screen.findByText('Thread subject'));
+
+    await waitFor(() =>
+      expect(mailMocks.setFlags).toHaveBeenCalledWith(
+        'INBOX',
+        [301],
+        ['\\Seen'],
+        'add',
+        'acc-1'
+      )
+    );
+  });
 });
