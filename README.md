@@ -22,6 +22,12 @@ and the API from a single Go binary in one container.
 - **Per-user contact keyrings** stored in SQLite, shared across browsers.
 - **Real-time push** via IMAP IDLE → SSE on `/api/events` (multiplexes all
   accounts over a single SSE connection).
+- **Smart search with operator picker** — instant local preview while typing,
+  then authoritative server-side IMAP full-text search in the current folder.
+  Focusing or typing in the search box pops up an operator menu with friendly
+  labels for `subject:`, `from:`, `to:`, `body:`, `is:unread`, `is:read`,
+  `is:starred`, and `has:attachment` (desktop + mobile); the active operator
+  shows as a removable chip, and changing it searches immediately.
 - **One-file storage** — `/data/e2Mail.db` (with WAL siblings). Legacy
   per-user JSON keyring files are auto-migrated on first boot.
 - **Container env defaults** — IMAP/SMTP host & port can be pre-configured by
@@ -33,6 +39,15 @@ and the API from a single Go binary in one container.
 Sign-in only asks for email and password; IMAP/SMTP host and port can be
 pre-filled by the admin through env vars, and the advanced panel stays
 collapsed for everyone else.
+
+Search filters the currently loaded list instantly while you type, then runs
+the authoritative IMAP search on the server after a short debounce. Focusing
+the search box automatically opens an operator menu, so you can pick
+`subject:`, `from:`, `to:`, `body:`, `is:unread`, `is:read`, `is:starred`, or
+`has:attachment` without remembering the syntax; the selected operator is shown
+as a chip inside the search bar and can be removed with one tap. Advanced
+manual operators (`cc:`, `bcc:`, `after:`, `before:`, `larger:`, `smaller:`)
+remain supported.
 
 ![Sign-in screen](docs/screenshots/login.png)
 
